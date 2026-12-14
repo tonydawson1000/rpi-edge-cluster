@@ -90,7 +90,7 @@ for t in diskutil plutil f3write f3read caffeinate; do
 done
 
 # ---- Identity checks --------------------------------------------------------
-INFO="$(disk_plist "$DISK")" || refuse "$DISK does not exist. Run: diskutil list external physical"
+INFO="$(disk_plist "$DISK")" || refuse "$DISK does not exist. Run: diskutil list physical"
 [[ "$(pkey "$INFO" WholeDisk)" == "true" ]] || refuse "$DISK is not a whole disk."
 
 BOOT_DISKS="$(whole_of /)"
@@ -137,7 +137,8 @@ for (( i = 0; i < ${parts:-0}; i++ )); do
   fi
 done
 
-# Exactly one candidate attached: every external physical disk, plus the built-in SD slot if it holds a card.
+# Exactly one candidate attached: every external physical disk, plus the built-in SD slot if it holds a card
+# (which macOS lists as internal).
 CANDIDATES=""
 all="$(diskutil list -plist physical)"
 n="$(pkey "$all" WholeDisks)"
@@ -150,7 +151,7 @@ for (( i = 0; i < ${n:-0}; i++ )); do
 done
 CANDIDATES="${CANDIDATES# }"
 if [[ "$CANDIDATES" != "$DISK" ]]; then
-  diskutil list external physical >&2 || true
+  diskutil list physical >&2 || true
   refuse "exactly one SD/removable/external disk must be attached, found: ${CANDIDATES:-none}. Unplug other drives and insert ONE card."
 fi
 
@@ -158,12 +159,15 @@ FINGERPRINT="$BYTES|$NAME|$BUS"
 fingerprint() { local q; q="$(disk_plist "$DISK")" || return 1; echo "$(pkey "$q" TotalSize)|$(pkey "$q" MediaName)|$(pkey "$q" BusProtocol)"; }
 
 # ---- Summary ----------------------------------------------------------------
+if (( CHECK_ONLY )); then HEADLINE="WOULD DESTROY EVERYTHING ON THIS DISK (--check: nothing will be written)"
+else HEADLINE="ABOUT TO DESTROY EVERYTHING ON THIS DISK"; fi
+GB="$(awk -v b="$BYTES" 'BEGIN { printf "%.1f", b / 1e9 }')"
 cat <<EOF
 
 ================================================================================
-  ABOUT TO DESTROY EVERYTHING ON THIS DISK
+  $HEADLINE
     Disk:       /dev/$DISK
-    Size:       $BYTES bytes (~$((BYTES / 1000000000)) GB)
+    Size:       $BYTES bytes ($GB GB)
     Name:       ${NAME:-<none>}
     Bus:        ${BUS:-unknown}   internal: ${INTERNAL:-?}   removable media: ${REMOVABLE:-?}
     For node:   $NODE
@@ -199,7 +203,7 @@ for (( t = 0; t < SEAT_TIMEOUT; t++ )); do
   if fp="$(fingerprint)" && [[ "${fp%%|*}" != "0" && -n "${fp%%|*}" ]]; then back=1; break; fi
   sleep 1
 done
-(( back )) || abort "$DISK did not come back. If the card got a new ID, run: diskutil list external physical, then start again."
+(( back )) || abort "$DISK did not come back. If the card got a new ID, run: diskutil list physical, then start again."
 sleep 3 # let macOS finish attaching before re-reading it
 [[ "$(fingerprint)" == "$FINGERPRINT" ]] || abort "the disk that came back as $DISK has a different size, name or bus. Start again."
 echo "  Same card is back as $DISK."

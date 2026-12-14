@@ -30,9 +30,11 @@
 Per card, one at a time:
 
 ```bash
-diskutil list external physical          # find it — e.g. disk4, ~31.9 GB. TRIPLE-CHECK.
-#   (built-in SD slot may list under "internal, physical" — check `diskutil list` if so)
-./scripts/sd-wipe-verify.sh disk4 edge-cp1
+diskutil list physical                   # find it — e.g. disk4, 31.9 GB. TRIPLE-CHECK. Run from any directory.
+#   The MacBook's built-in SD slot shows as "(internal, physical)", a USB reader as "(external, physical)".
+#   disk0 is the Mac's own SSD: never that.
+./scripts/sd-wipe-verify.sh --check disk4 edge-cp1   # every guardrail, changes nothing
+./scripts/sd-wipe-verify.sh disk4 edge-cp1           # the real run (from the repo root, so the log lands in evidence/)
 ```
 
 - [ ] `cp1` — SanDisk Edge 32 GB · result: PASS / FAIL · log saved
