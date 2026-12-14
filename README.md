@@ -272,8 +272,9 @@ The scripted version is `scripts/sd-wipe-verify.sh`. It refuses the system disk,
 
 ```bash
 # 1. Insert ONE card. Identify it — triple-check. The wrong disk here is unrecoverable.
-diskutil list external physical
-#    Note the identifier, e.g. /dev/disk4 (~31.9 GB). Never disk0/disk1.
+diskutil list physical
+#    Note the identifier, e.g. /dev/disk4 (31.9 GB). Never disk0 (the Mac's SSD).
+#    Built-in SD slot = "(internal, physical)"; USB reader = "(external, physical)".
 
 # 2. Repartition the whole card as one FAT32 volume (destroys old partitions incl. bootfs/rootfs)
 diskutil eraseDisk FAT32 PIWIPE MBRFormat /dev/disk4
