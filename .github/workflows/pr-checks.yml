@@ -1,0 +1,72 @@
+# Pull request checks for the Git workflow. GIT HOST ADAPTER file: replace when the host changes.
+# These are code-quality checks only; deployment is pull-based (Flux).
+# Required by the `main` ruleset (.github/rulesets/main.json): job names are the status check names.
+name: pr-checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: PR title
+    runs-on: ubuntu-latest
+    steps:
+      # The PR title becomes the squash-merge commit on main, so it must be a Conventional Commit.
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            build
+            ci
+            chore
+            revert
+          scopes: |
+            netbox
+            cloud-init
+            ansible
+            gitops
+            secrets
+            scripts
+            docs
+            claude
+            repo
+            ci
+            deps
+            changelog
+          requireScope: true
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: "The subject \"{subject}\" must start with a lowercase letter."
+
+  changelog:
+    name: Changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history of main for git-cliff
+          persist-credentials: false
+      - name: Install git-cliff
+        run: pipx install git-cliff==2.14.2
+      - name: CHANGELOG.md includes this PR's title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }} # via env, never interpolated into the script
+          BASE_REF: origin/${{ github.base_ref }}
+          CHECK: "1"
+        run: scripts/changelog.sh "$PR_TITLE"

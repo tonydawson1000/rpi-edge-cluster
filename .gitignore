@@ -1,0 +1,25 @@
+# Secrets: never commit plaintext.
+# Encrypted files under */secrets/ ARE committed (SOPS + age, see .sops.yaml), so secrets/ is not ignored here.
+.env
+.env.*
+*.pem
+*.key
+*.agekey
+keys.txt
+*.dec
+*.dec.*
+kubeconfig*
+
+# Ansible
+*.retry
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Claude local-only settings
+.claude/settings.local.json
+
+__pycache__/
+.cache/

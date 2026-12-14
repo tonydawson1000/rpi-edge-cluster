@@ -1,0 +1,58 @@
+# Quality gates for every commit (and `make lint`). Everything is installed by pre-commit itself.
+#
+# `pre-commit install` installs BOTH the pre-commit and commit-msg hooks (default_install_hook_types).
+# Commit types/scopes are also listed in the PR title check (.github/workflows/pr-checks.yml) and CONTRIBUTING.md:
+# keep all three in sync.
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.50.1
+    hooks:
+      - id: markdownlint
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Public repo: anything under a secrets/ directory must be SOPS-encrypted (.sops.yaml) before it is committed.
+  - repo: https://github.com/yuvipanda/pre-commit-hook-ensure-sops
+    rev: v1.1
+    hooks:
+      - id: sops-encryption
+        files: (^|/)secrets/
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args:
+          - --force-scope
+          - --scopes=netbox,cloud-init,ansible,gitops,secrets,scripts,docs,claude,repo,ci,deps,changelog
+          - feat
+          - fix
+          - perf
+          - refactor
+          - docs
+          - test
+          - build
+          - ci
+          - chore
+          - revert
