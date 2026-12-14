@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Wipe and health-test ONE SD card in a single pass (README §8, CHECKLIST Step 1a). macOS only.
 #
-# f3write fills every byte of the card with pseudo-random data (the wipe); f3read reads it all back and
-# verifies it (bad sectors + counterfeit capacity). Erasing the wrong disk is unrecoverable, so this script
+# f3write fills the card with pseudo-random data and dd tops up the free space it leaves (f3 10 stops tens of
+# MB short of full): together, the wipe. f3read reads f3write's data back and verifies it (bad sectors +
+# counterfeit capacity). Erasing the wrong disk is unrecoverable, so this script
 # refuses anything that doesn't look like exactly one SD card:
 #   - not macOS, run as root (sudo is never needed), f3 not installed
 #   - a disk ID that isn't a whole disk (`disk4`, not `disk4s1` or `/dev/disk4`), or doesn't exist
@@ -240,6 +241,17 @@ MNT="$(pkey "$VINFO" MountPoint)"
 echo "== f3write $MNT  (the wipe: ~45-60 min for 32 GB; the Mac is kept awake)"
 caffeinate -i f3write "$MNT" | tee -a "$LOG" \
   || { echo "RESULT: FAIL (f3write stopped with an error)" | tee -a "$LOG" >&2; exit 1; }
+
+# f3write leaves some free space unwritten (seen with f3 10.0: ~40-75 MB). Overwrite it too, or old data survives there.
+echo "== Overwriting the free space f3write left"
+dd if=/dev/urandom of="$MNT/zz-fill-1m.bin" bs=1m 2>/dev/null || true # stops with "no space left": expected
+dd if=/dev/urandom of="$MNT/zz-fill-4k.bin" bs=4k 2>/dev/null || true
+FREE_KB="$(df -k "$MNT" | awk 'NR == 2 {print $4}')"
+echo "wipe:    ${FREE_KB} KB left unwritten after the fill" | tee -a "$LOG"
+if (( FREE_KB > 1024 )); then
+  echo "RESULT: FAIL (wipe incomplete: ${FREE_KB} KB unwritten). Run the script again; if it repeats, bin the card." | tee -a "$LOG" >&2
+  exit 1
+fi
 
 echo "== f3read $MNT  (the health test: ~20-30 min)"
 caffeinate -i f3read "$MNT" | tee "$F3OUT" | tee -a "$LOG" \
