@@ -5,7 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
-- **docs(docs):** add the sd card wipe and health-test logs
+- **docs(docs):** add the step 1 sd card logs, build photos and build log
 - **fix(scripts):** retry the card eject and explain what to do if macos holds it
 - **fix(scripts):** find sd cards in the built-in slot, which macos lists as internal
 - **fix(scripts):** overwrite the free space f3write leaves unwritten on the card
