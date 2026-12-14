@@ -270,7 +270,18 @@ else
 fi
 printf '\nRESULT: %s (%s)\n' "$RESULT" "$reason" | tee -a "$LOG"
 
-diskutil eject "/dev/$DISK" >/dev/null && echo "Card ejected."
+# macOS (loginwindow, Finder, Spotlight) can hold a freshly written volume for a few seconds: retry, then explain.
+ejected=0
+for attempt in 1 2 3 4 5 6; do
+  if diskutil eject "/dev/$DISK" >/dev/null 2>&1; then ejected=1; break; fi
+  sleep 5
+done
+if (( ejected )); then
+  echo "Card ejected: safe to remove."
+else
+  echo "Could not eject /dev/$DISK: macOS is still using the $LABEL volume. This does NOT affect the result below."
+  echo "Eject it before removing the card: Finder sidebar, eject button next to $LABEL, or run: diskutil eject $DISK"
+fi
 echo
 echo "Log: ${LOG#"$ROOT"/}"
 if (( CODE == 0 )); then
