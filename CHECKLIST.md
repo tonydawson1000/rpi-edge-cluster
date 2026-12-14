@@ -53,7 +53,7 @@ PASS = `Data LOST: 0.00 Byte`, ~29.7 GiB usable. Leave the cards **blank**; noth
 - [ ] Before tightening the stack, confirm you can still reach **each SD slot** (you'll be swapping cards during rebuilds)
 - [ ] Edimax ES-5800G: Pis on ports 1–4, **port 8 = uplink** (leave unplugged); label it "EDGE ONLY — uplink port 8"; blank ports 5–7 if you have port blockers
 - [ ] Power: Anker PowerPort 6 → 4 Pis + Edimax (USB→barrel cable). Use the short, thick Anker cables. **Leave the Anker unplugged at the wall**
-- [ ] Photograph the finished build; commit to `evidence/`
+- [ ] Photograph the finished build; add it to the [build log](evidence/README.md) (see its photo rules)
 
 **Gate:** 4 tested cards, cluster physically assembled, nothing powered.
 

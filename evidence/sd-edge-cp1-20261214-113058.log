@@ -1,0 +1,148 @@
+sd-wipe-verify f6a8fef
+date:    2026-12-14T11:30:58Z
+node:    edge-cp1
+card:    Built In SDXC Reader · 31914983424 bytes · bus Secure Digital (as /dev/disk4)
+tool:    F3 Write 10.0
+
+F3 write 10.0
+Copyright (C) 2010 Digirati Internet LTDA.
+This is free software; see the source for copying conditions.
+
+Free space: 29.70 GB
+Creating file 1.h2w ... OK! Avg: 12.58 MB/s
+	Min: 1.72 MB/s, Max: 21.80 MB/s, 66 samples
+Creating file 2.h2w ... OK! Avg: 11.12 MB/s
+	Min: 4.53 MB/s, Max: 20.67 MB/s, 66 samples
+Creating file 3.h2w ... OK! Avg: 11.60 MB/s
+	Min: 4.64 MB/s, Max: 20.72 MB/s, 61 samples
+Creating file 4.h2w ... OK! Avg: 9.84 MB/s
+	Min: 4.62 MB/s, Max: 21.36 MB/s, 62 samples
+Creating file 5.h2w ... OK! Avg: 9.90 MB/s
+	Min: 3.93 MB/s, Max: 21.83 MB/s, 63 samples
+Creating file 6.h2w ... OK! Avg: 9.74 MB/s
+	Min: 3.12 MB/s, Max: 21.85 MB/s, 68 samples
+Creating file 7.h2w ... OK! Avg: 10.25 MB/s
+	Min: 3.03 MB/s, Max: 20.97 MB/s, 70 samples
+Creating file 8.h2w ... OK! Avg: 10.36 MB/s
+	Min: 3.65 MB/s, Max: 20.79 MB/s, 70 samples
+Creating file 9.h2w ... OK! Avg: 9.58 MB/s
+	Min: 3.68 MB/s, Max: 21.02 MB/s, 72 samples
+Creating file 10.h2w ... OK! Avg: 11.29 MB/s
+	Min: 3.36 MB/s, Max: 20.55 MB/s, 73 samples
+Creating file 11.h2w ... OK! Avg: 10.81 MB/s
+	Min: 4.09 MB/s, Max: 21.44 MB/s, 72 samples
+Creating file 12.h2w ... OK! Avg: 10.96 MB/s
+	Min: 5.29 MB/s, Max: 20.60 MB/s, 69 samples
+Creating file 13.h2w ... OK! Avg: 12.05 MB/s
+	Min: 5.55 MB/s, Max: 21.26 MB/s, 71 samples
+Creating file 14.h2w ... OK! Avg: 15.52 MB/s
+	Min: 6.20 MB/s, Max: 21.23 MB/s, 55 samples
+Creating file 15.h2w ... OK! Avg: 15.06 MB/s
+	Min: 7.02 MB/s, Max: 20.92 MB/s, 56 samples
+Creating file 16.h2w ... OK! Avg: 12.66 MB/s
+	Min: 7.10 MB/s, Max: 21.21 MB/s, 56 samples
+Creating file 17.h2w ... OK! Avg: 12.91 MB/s
+	Min: 7.25 MB/s, Max: 21.37 MB/s, 57 samples
+Creating file 18.h2w ... OK! Avg: 10.69 MB/s
+	Min: 4.56 MB/s, Max: 22.43 MB/s, 58 samples
+Creating file 19.h2w ... OK! Avg: 10.07 MB/s
+	Min: 4.02 MB/s, Max: 21.86 MB/s, 66 samples
+Creating file 20.h2w ... OK! Avg: 10.48 MB/s
+	Min: 4.76 MB/s, Max: 21.59 MB/s, 71 samples
+Creating file 21.h2w ... OK! Avg: 11.18 MB/s
+	Min: 5.49 MB/s, Max: 21.32 MB/s, 71 samples
+Creating file 22.h2w ... OK! Avg: 9.92 MB/s
+	Min: 4.85 MB/s, Max: 21.33 MB/s, 67 samples
+Creating file 23.h2w ... OK! Avg: 11.80 MB/s
+	Min: 3.75 MB/s, Max: 21.56 MB/s, 67 samples
+Creating file 24.h2w ... OK! Avg: 12.16 MB/s
+	Min: 5.60 MB/s, Max: 20.82 MB/s, 66 samples
+Creating file 25.h2w ... OK! Avg: 9.72 MB/s
+	Min: 4.63 MB/s, Max: 21.28 MB/s, 66 samples
+Creating file 26.h2w ... OK! Avg: 10.86 MB/s
+	Min: 2.92 MB/s, Max: 22.50 MB/s, 67 samples
+Creating file 27.h2w ... OK! Avg: 16.38 MB/s
+	Min: 10.57 MB/s, Max: 21.74 MB/s, 54 samples
+Creating file 28.h2w ... OK! Avg: 18.26 MB/s
+	Min: 12.82 MB/s, Max: 21.54 MB/s, 52 samples
+Creating file 29.h2w ... OK! Avg: 18.00 MB/s
+	Min: 12.61 MB/s, Max: 21.83 MB/s, 53 samples
+Creating file 30.h2w ... OK! Avg: 18.93 MB/s
+	Min: 13.81 MB/s, Max: 21.94 MB/s, 36 samples
+Free space: 4.27 MB
+Average sequential write speed: 11.65 MB/s (62280608 sectors / 43'31")
+wipe:    0 KB left unwritten after the fill
+F3 read 10.0
+Copyright (C) 2010 Digirati Internet LTDA.
+This is free software; see the source for copying conditions.
+
+                  SECTORS      ok/corrupted/changed/overwritten
+Validating file 1.h2w ... 2097152/        0/      0/      0 Avg: 89.72 MB/s
+	Min: 6.31 MB/s, Max: 90.23 MB/s, 22 samples
+Validating file 2.h2w ... 2097152/        0/      0/      0 Avg: 90.10 MB/s
+	Min: 89.70 MB/s, Max: 90.25 MB/s, 11 samples
+Validating file 3.h2w ... 2097152/        0/      0/      0 Avg: 90.01 MB/s
+	Min: 89.56 MB/s, Max: 90.19 MB/s, 11 samples
+Validating file 4.h2w ... 2097152/        0/      0/      0 Avg: 90.19 MB/s
+	Min: 90.03 MB/s, Max: 90.29 MB/s, 11 samples
+Validating file 5.h2w ... 2097152/        0/      0/      0 Avg: 90.24 MB/s
+	Min: 90.05 MB/s, Max: 90.29 MB/s, 11 samples
+Validating file 6.h2w ... 2097152/        0/      0/      0 Avg: 89.65 MB/s
+	Min: 87.57 MB/s, Max: 90.32 MB/s, 11 samples
+Validating file 7.h2w ... 2097152/        0/      0/      0 Avg: 89.52 MB/s
+	Min: 88.51 MB/s, Max: 89.93 MB/s, 11 samples
+Validating file 8.h2w ... 2097152/        0/      0/      0 Avg: 89.73 MB/s
+	Min: 88.19 MB/s, Max: 90.27 MB/s, 11 samples
+Validating file 9.h2w ... 2097152/        0/      0/      0 Avg: 90.20 MB/s
+	Min: 89.75 MB/s, Max: 90.30 MB/s, 11 samples
+Validating file 10.h2w ... 2097152/        0/      0/      0 Avg: 90.24 MB/s
+	Min: 90.12 MB/s, Max: 90.33 MB/s, 11 samples
+Validating file 11.h2w ... 2097152/        0/      0/      0 Avg: 90.26 MB/s
+	Min: 90.23 MB/s, Max: 90.28 MB/s, 11 samples
+Validating file 12.h2w ... 2097152/        0/      0/      0 Avg: 90.05 MB/s
+	Min: 88.23 MB/s, Max: 90.31 MB/s, 11 samples
+Validating file 13.h2w ... 2097152/        0/      0/      0 Avg: 90.26 MB/s
+	Min: 90.20 MB/s, Max: 90.30 MB/s, 11 samples
+Validating file 14.h2w ... 2097152/        0/      0/      0 Avg: 90.19 MB/s
+	Min: 90.09 MB/s, Max: 90.26 MB/s, 11 samples
+Validating file 15.h2w ... 2097152/        0/      0/      0 Avg: 90.20 MB/s
+	Min: 90.16 MB/s, Max: 90.24 MB/s, 11 samples
+Validating file 16.h2w ... 2097152/        0/      0/      0 Avg: 90.06 MB/s
+	Min: 88.85 MB/s, Max: 90.25 MB/s, 11 samples
+Validating file 17.h2w ... 2097152/        0/      0/      0 Avg: 90.19 MB/s
+	Min: 90.09 MB/s, Max: 90.25 MB/s, 11 samples
+Validating file 18.h2w ... 2097152/        0/      0/      0 Avg: 90.19 MB/s
+	Min: 89.99 MB/s, Max: 90.25 MB/s, 11 samples
+Validating file 19.h2w ... 2097152/        0/      0/      0 Avg: 90.23 MB/s
+	Min: 90.21 MB/s, Max: 90.27 MB/s, 11 samples
+Validating file 20.h2w ... 2097152/        0/      0/      0 Avg: 90.19 MB/s
+	Min: 90.08 MB/s, Max: 90.27 MB/s, 11 samples
+Validating file 21.h2w ... 2097152/        0/      0/      0 Avg: 90.23 MB/s
+	Min: 90.19 MB/s, Max: 90.27 MB/s, 11 samples
+Validating file 22.h2w ... 2097152/        0/      0/      0 Avg: 90.86 MB/s
+	Min: 90.03 MB/s, Max: 98.70 MB/s, 11 samples
+Validating file 23.h2w ... 2097152/        0/      0/      0 Avg: 90.87 MB/s
+	Min: 90.13 MB/s, Max: 98.61 MB/s, 11 samples
+Validating file 24.h2w ... 2097152/        0/      0/      0 Avg: 90.90 MB/s
+	Min: 90.05 MB/s, Max: 98.69 MB/s, 11 samples
+Validating file 25.h2w ... 2097152/        0/      0/      0 Avg: 90.90 MB/s
+	Min: 90.17 MB/s, Max: 98.57 MB/s, 11 samples
+Validating file 26.h2w ... 2097152/        0/      0/      0 Avg: 90.85 MB/s
+	Min: 90.08 MB/s, Max: 98.79 MB/s, 11 samples
+Validating file 27.h2w ... 2097152/        0/      0/      0 Avg: 43.71 MB/s
+	Min: 7.06 MB/s, Max: 98.60 MB/s, 11 samples
+Validating file 28.h2w ... 2097152/        0/      0/      0 Avg: 989.09 KB/s
+	Min: 90.83 KB/s, Max: 98.73 MB/s, 11 samples
+Validating file 29.h2w ... 2097152/        0/      0/      0 Avg: 90.33 MB/s
+	Min: 90.00 MB/s, Max: 90.38 MB/s, 11 samples
+Validating file 30.h2w ... 1463200/        0/      0/      0 Avg: 90.29 MB/s
+	Min: 90.16 MB/s, Max: 90.36 MB/s, 7 samples
+
+  Data OK: 29.70 GB (62280608 sectors)
+Data LOST: 0.00 Bytes (0 sectors)
+	       Corrupted: 0.00 Bytes (0 sectors)
+	Slightly changed: 0.00 Bytes (0 sectors)
+	     Overwritten: 0.00 Bytes (0 sectors)
+Average sequential read speed: 22.28 MB/s (62280608 sectors / 22'44")
+
+RESULT: PASS (0 sectors lost, 99% of the card verified)

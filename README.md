@@ -3,6 +3,7 @@
 > Status: **DRAFT v0.4** (2026-12-13) · Owner: Tony · Lives in: [`rpi-edge-cluster`](https://github.com/tonydawson1000/rpi-edge-cluster) (public repo, root)
 > Supersedes the old 4-node Pi Kubernetes cluster (powered off, flat `192.168.1.x` addressing — retired).
 > **Work order:** [`CHECKLIST.md`](CHECKLIST.md), the tick-box master checklist (Steps 0–12).
+> **Build progress:** [`evidence/README.md`](evidence/README.md), the dated build log with test logs and photos.
 > **Network prerequisites:** see [`PREREQUISITES-network.md`](PREREQUISITES-network.md), the UDR / VLAN 90 review. Its P1 items must be done before any Pi is plugged in.
 
 ---

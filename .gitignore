@@ -13,6 +13,9 @@ kubeconfig*
 # Ansible
 *.retry
 
+# Photo originals: may carry location data. Cleaned copies go in evidence/photos/ (see evidence/README.md)
+images/
+
 # OS / editor
 .DS_Store
 .idea/
