@@ -10,12 +10,12 @@
 
 ## Step 0 — Prep & decisions (today, ~30 min)
 
-- [ ] **Salvage check:** anything on the old cards worth keeping (manifests, scripts, notes)? Default assumption: **no**, the old cluster is fully disposable. If unsure, image one card first: `sudo dd if=/dev/rdiskN of=~/old-cp1.img bs=4m`
-- [ ] Rotate anything the old cluster knew that's still live: current Wi-Fi passphrase(s) on those nodes, any SSH key or password reused elsewhere (README §8.2)
-- [ ] Install tooling on the Mac: `brew install f3` (wipe and test). Later steps also need `terraform`, `ansible`, `sops`, `age`, `flux`, `gitleaks`; install as you reach them
-- [ ] Get the plan docs into `rpi-edge-cluster` (initial PR), so this checklist lives in git
-- [ ] Confirm card-reader route: built-in SD slot + microSD adapter, or USB reader (the script handles both)
-- [ ] Label four card sleeves or adapters `cp1` · `w1` · `w2` · `w3`. Cards stay paired with their original Pi
+- [x] **Salvage check:** anything on the old cards worth keeping (manifests, scripts, notes)? Default assumption: **no**, the old cluster is fully disposable. If unsure, image one card first: `sudo dd if=/dev/rdiskN of=~/old-cp1.img bs=4m`
+- [x] Rotate anything the old cluster knew that's still live: current Wi-Fi passphrase(s) on those nodes, any SSH key or password reused elsewhere (README §8.2)
+- [x] Install tooling on the Mac: `brew install f3` (wipe and test). Later steps also need `terraform`, `ansible`, `sops`, `age`, `flux`, `gitleaks`; install as you reach them
+- [x] Get the plan docs into `rpi-edge-cluster` (initial PR), so this checklist lives in git
+- [x] Confirm card-reader route: built-in SD slot + microSD adapter, or USB reader (the script handles both). **Used: built-in SD slot** (all four logs)
+- [x] Label four card sleeves or adapters `cp1` · `w1` · `w2` · `w3`. Cards stay paired with their original Pi
 
 **Gate:** tooling installed, salvage decided.
 
@@ -37,20 +37,20 @@ diskutil list physical                   # find it — e.g. disk4, 31.9 GB. TRIP
 ./scripts/sd-wipe-verify.sh disk4 edge-cp1           # the real run (from the repo root, so the log lands in evidence/)
 ```
 
-- [ ] `cp1` — SanDisk Edge 32 GB · result: PASS / FAIL · log saved
-- [ ] `w1` — Kingston Canvas Select Plus 32 GB · PASS / FAIL
-- [ ] `w2` — Kingston Canvas Select Plus 32 GB · PASS / FAIL
-- [ ] `w3` — Kingston Canvas Select Plus 32 GB · PASS / FAIL
-- [ ] Commit the four `sd-*.log` files under `evidence/` (audit trail; no secrets in them)
-- [ ] Any FAIL → that card is binned (physically destroyed) and replaced. Note it in README §7
+- [x] `cp1` — SanDisk Edge 32 GB · result: **PASS** · [log saved](evidence/sd-edge-cp1-20261214-113058.log)
+- [x] `w1` — Kingston Canvas Select Plus 32 GB · **PASS** · [log](evidence/sd-edge-w1-20261214-132623.log)
+- [x] `w2` — Kingston Canvas Select Plus 32 GB · **PASS** · [log](evidence/sd-edge-w2-20261214-145617.log)
+- [x] `w3` — Kingston Canvas Select Plus 32 GB · **PASS** · [log](evidence/sd-edge-w3-20261214-155615.log)
+- [x] Commit the four `sd-*.log` files under `evidence/` (audit trail; no secrets in them)
+- [x] Any FAIL → that card is binned (physically destroyed) and replaced. Note it in README §7. **n/a: all four PASS, no failures**
 
 PASS = `Data LOST: 0.00 Byte`, ~29.7 GiB usable. Leave the cards **blank**; nothing is flashed until Step 6.
 
 ### 1b. Physical reassembly (unpowered)
 
-- [ ] Peel off the old IP stickers; relabel each Pi with its new hostname: `edge-cp1` (Pi 4), `edge-w1` (3B+), `edge-w2`, `edge-w3` (3B)
-- [ ] Stack order: **`edge-cp1` (Pi 4) on top** (no heatsink, needs the airflow); W3's short screws go on the top or base layer, as before
-- [ ] Before tightening the stack, confirm you can still reach **each SD slot** (you'll be swapping cards during rebuilds)
+- [x] Peel off the old IP stickers; relabel each Pi with its new hostname: `edge-cp1` (Pi 4), `edge-w1` (3B+), `edge-w2`, `edge-w3` (3B). Old stickers destroyed; labels use the short form `CP1` · `W1` · `W2` · `W3` (hostnames stay `edge-*`)
+- [x] Stack order: **`edge-cp1` (Pi 4) on top** (no heatsink, needs the airflow); W3's short screws go on the top or base layer, as before. Top to bottom: cp1, w1, w2, w3; the short screws are the stack's feet
+- [x] Before tightening the stack, confirm you can still reach **each SD slot** (you'll be swapping cards during rebuilds)
 - [ ] Edimax ES-5800G: Pis on ports 1–4, **port 8 = uplink** (leave unplugged); label it "EDGE ONLY — uplink port 8"; blank ports 5–7 if you have port blockers
 - [ ] Power: Anker PowerPort 6 → 4 Pis + Edimax (USB→barrel cable). Use the short, thick Anker cables. **Leave the Anker unplugged at the wall**
 - [ ] Photograph the finished build; add it to the [build log](evidence/README.md) (see its photo rules)
