@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** tick the step 0 and step 1 items done so far
 - **docs(docs):** add the step 1 sd card logs, build photos and build log
 - **fix(scripts):** retry the card eject and explain what to do if macos holds it
 - **fix(scripts):** find sd cards in the built-in slot, which macos lists as internal
