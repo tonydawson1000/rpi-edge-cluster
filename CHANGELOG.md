@@ -5,5 +5,6 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(scripts):** add the sd card wipe and health-test script with wrong-disk guardrails
 - **docs(docs):** add the edge cluster plan, network prerequisites and checklist
 - **chore(repo):** add guardrails and the repository layout
