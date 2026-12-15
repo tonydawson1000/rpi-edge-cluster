@@ -68,14 +68,14 @@ PASS = `Data LOST: 0.00 Byte`, ~29.7 GiB usable. Leave the cards **blank**; noth
 - [x] `home-iac-udr`: commit `.terraform.lock.hcl` (N-14), remove its ignore line (`41c783c`)
 - [ ] Un-mark non-secret variables (VLAN IDs and names) as `sensitive` so plans are readable (N-16)
 - [x] `terraform plan` → drift found and reconciled in 2a; `plan` is now clean
-- [ ] Record the 2a findings in the drift log (PREREQUISITES §7): Network 11 UUID re-key, Entertainment SSID on Default, orphan port profiles, port 7 on Home, provider blind to port drift
-- [ ] Portal eyeball, PREREQUISITES §3.2 table, row by row; especially:
-  - [ ] RPiCluster network: VLAN 90, `10.25.90.0/24`, DHCP `.100–.200`, DNS = Pi-hole, IPv6 state, mDNS state *(API: VLAN 90 and DNS `10.25.1.2` confirmed; check the rest)*
-  - [ ] Zone Matrix: RPi → **Gateway** cell (N-02), hand-made policies (drift), VPN zone membership
-  - [ ] Guests / IoT / Entertainment → Internal: is there a DNS allow? (N-04: answers "drift or broken") *(API: no custom policy exists for these zones, so DNS to Pi-hole is likely blocked. Probable cause of the Sky DNS problem, and why the Entertainment SSID ended up on Default. Confirm in the Zone Matrix)*
-  - [ ] Upstairs switch **port 7**: profile, Tagged VLAN Management, port security, storm control *(API: forward = customize, Tagged VLAN Management unset, so N-01 is live)*
-  - [ ] Downstairs switch **port 1**: anything linked? *(API: still on the RPi Cluster profile, so N-05 is live)*
-  - [ ] Global Multicast DNS (mDNS reflector): which VLANs
+- [x] Record the 2a findings in the drift log (PREREQUISITES §7): Network 11 UUID re-key, Entertainment SSID on Default, orphan port profiles, port 7 on Home, provider blind to port drift
+- [x] Portal eyeball, PREREQUISITES §3.2 table, row by row (done by API 2026-12-15; results in the drift log); especially:
+  - [x] RPiCluster network: VLAN 90, `10.25.90.0/24`, DHCP `.100–.200`, DNS = Pi-hole, IPv6 state, mDNS state *(matches; IPv6 off, mDNS off, no domain name yet)*
+  - [x] Zone Matrix: RPi → **Gateway** cell (N-02), hand-made policies (drift), VPN zone membership *(Gateway = Allow All; no hand-made policies; Teleport zone still to confirm, N-06c)*
+  - [x] Guests / IoT / Entertainment → Internal: is there a DNS allow? (N-04: answers "drift or broken") *(No: Block All. DNS to Pi-hole is blocked for all three: broken, not drift. Likely root cause of the Sky DNS problem)*
+  - [x] Upstairs switch **port 7**: profile, Tagged VLAN Management, port security, storm control *(all VLANs tagged, no port security, no storm control: N-01 live; link down)*
+  - [x] Downstairs switch **port 1**: anything linked? *(RPi Cluster profile, link down, nothing connected: N-05 live)*
+  - [x] Global Multicast DNS (mDNS reflector): which VLANs *(Default only)*
 - [x] Where does the Terraform state file live, and is it backed up? (N-13) Local on the Mac, backed up 2026-12-15; remote options reviewed later (Step 12)
 
 ### 2a. Reconcile after the UniFi Network 11 ID migration (one-off, direct to `main`)
@@ -96,12 +96,12 @@ Network 11.1.61 re-keyed every UDR object to UUIDs, so the old state pointed at 
 Private repo on GitHub Free: **branch protection and rulesets are unavailable** (API returns 403, "Upgrade to GitHub Pro").
 Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostly client-side.
 
-- [ ] `.pre-commit-config.yaml`: pre-commit-hooks (incl. `detect-private-key`, `no-commit-to-branch main`), terraform fmt/validate/tflint/trivy, gitleaks, conventional-pre-commit (scopes for this repo)
-- [ ] Signed commits: already on locally (SSH signing); GitHub can show *Verified* but cannot **require** it
-- [ ] `cliff.toml` + `CHANGELOG.md` + `CONTRIBUTING.md`, `.gitattributes`, `.github/CODEOWNERS`, PR template
-- [ ] GitHub Actions PR checks (PR title, changelog, `terraform fmt`/`validate`): run on the free minutes, **informational only** (cannot be made required)
-- [ ] Repo settings (free): squash merge only, delete branch on merge, Dependabot alerts + version updates for the `terraform` ecosystem
-- [ ] Not available free on private repos: rulesets/branch protection, required signatures/checks, secret scanning + push protection, CodeQL
+- [x] `.pre-commit-config.yaml` (`home-iac-udr` PR #1): pre-commit-hooks (incl. `detect-private-key`, `no-commit-to-branch main`), terraform fmt/validate/tflint/trivy, gitleaks, conventional-pre-commit (scopes for this repo)
+- [x] Signed commits: already on locally (SSH signing); GitHub can show *Verified* but cannot **require** it
+- [x] `cliff.toml` + `CHANGELOG.md` + `CONTRIBUTING.md`, `.gitattributes`, `.github/CODEOWNERS`, PR template (PR #2)
+- [x] GitHub Actions PR checks (PR title, changelog, `terraform fmt`/`validate`, PR #2): run on the free minutes, **informational only** (cannot be made required)
+- [x] Repo settings (free): squash merge only, delete branch on merge, Dependabot alerts (2026-12-15) + version updates for `terraform` and Actions (PR #2)
+- [x] Not available free on private repos (accepted): rulesets/branch protection, required signatures/checks, secret scanning + push protection, CodeQL
 - [x] Decided 2026-12-15: stay on **GitHub Free** (client-side discipline). Making it public is ruled out: it is a map of the home network
 - [ ] `CLAUDE.md` linking this repo and `rpi-edge-cluster`
 
