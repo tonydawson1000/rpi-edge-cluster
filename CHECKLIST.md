@@ -111,14 +111,14 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 
 ## Step 3 — Decisions (alongside Step 2)
 
-- [ ] **Internal domain** (N-09): `lab.<your-domain>` with `edge.lab.<your-domain>` for the Pis, or other? Never `.local`
-- [ ] What is **"RPi-4"** on upstairs port 7? Stays on VLAN 90 or moves?
-- [ ] OK to **disable downstairs port 1** (N-05)?
-- [ ] **IPv6** on VLAN 90 (N-10): off (recommended) or mirrored v6 policies?
-- [ ] Pi-hole → dedicated **Infra VLAN**: confirm "after the edge is live"
-- [ ] Is **NetBox** built yet? If not: NetBox records stay as YAML in git (Step 5) and the playbook runs when NetBox exists; it doesn't block the build
+- [x] **Internal domain** (N-09): `lab.<your-domain>`, with `edge.lab.<your-domain>` for the Pis. Never `.local`. The real domain stays out of plaintext in this public repo (render it from a SOPS-encrypted value)
+- [x] What is **"RPi-4"** on upstairs port 7? A spare Pi that powers the Pico (advent calendar, mini projects); not connected now. Ignored for now, see Backlog
+- [x] OK to **disable downstairs port 1** (N-05)? **Yes:** it was only there in case the cluster lived downstairs (no plans to). The PS5 is on downstairs **port 7** (Home today, Entertainment once DNS is fixed)
+- [x] **IPv6** on VLAN 90 (N-10): **off everywhere** (it is today); revisit only if something needs it
+- [x] Pi-hole → dedicated **Infra VLAN**: **after the edge is live** (Step 12)
+- [x] Is **NetBox** built yet? Assume **not** (it may exist as a VM on Proxmox: check later). NetBox records stay as YAML in git (Step 5); the playbook runs when NetBox exists; it doesn't block the build
 
-**Gate:** all six answered and noted in README §7.
+**Gate:** all six answered and noted in README §7. ✅ 2026-12-15
 
 ---
 
@@ -126,7 +126,7 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 
 Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 
-- [ ] **PR 1 (N-01, N-05):** upstairs port 7 profile → `forward = "native"`, `tagged_vlan_mgmt = "block_all"`, storm control on; renamed "RPi Edge — Edimax uplink". Port security **not yet** (MACs unknown until Step 6). Downstairs port 1 → `Disabled` profile
+- [ ] **PR 1 (N-01, N-05):** upstairs port 7 profile → `forward = "native"`, `tagged_vlan_mgmt = "block_all"`, storm control on; renamed "RPi Edge — Edimax uplink". Port security **not yet** (MACs unknown until Step 6). Downstairs port 1 → `Disabled` profile (unused; re-enable with a real profile if ever needed)
   - [ ] Verify in portal: port 7 shows native 90, tagged = Block All
 - [ ] **PR 3 (N-02):** RPi zone → Gateway: allow DHCP (UDP 67–68) and ICMP, block everything else
 - [ ] **PR 4 (N-03, N-04):** Pi-hole address group; RPi → Internal DNS scoped to **Pi-hole IP only**; drop RPi → Internal 80/443; drop Internal → RPi 80/443 (N-06f)
@@ -246,9 +246,14 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
   - [ ] *Do it sooner* if Terraform runs from a second machine, or CI ever runs `plan`
 - [ ] **N-17 / N-18:** README auth notes; comment the Entertainment WPA2/PMF choice
 - [ ] Pi-hole: hygiene overhaul + local records as code; then move to an **Infra VLAN**
+  - [ ] On Default today (API, 2026-12-15): Pi-hole (UDR port 1) and the Philips Hue Bridge (UDR port 2), both wired with fixed IPs; plus the Entertainment SSID's Wi-Fi clients (5 devices: set-top box, console, TV and two unidentified), which leave once that SSID is back on Entertainment
+  - [ ] Infra VLAN candidates: Pi-hole, and later the edge DNS/NTP VIP's upstreams, step-ca, NetBox. **Not** the Hue Bridge: it is an IoT device and belongs on IoT (Home phones reach it through the mDNS reflector)
+  - [ ] Goal: Default carries nothing but UniFi device management
 - [ ] VPN (Teleport) access review: which zones and ports clients can reach
 - [ ] HomeLab zone: mirror the N-03 scoping (DNS → Pi-hole IP only)
 
 ## Backlog (only when needed)
 
+- [ ] **RPi-4 + Pico:** give the spare Pi (it powers the Pico: advent calendar, mini projects) a home: its own port, the IoT or a "projects" VLAN, never the edge VLAN 90; when a project needs it
+- [ ] **NetBox:** check whether it already runs as a VM on Proxmox; if not, build it (Step 5 YAML loads into it then)
 - [ ] Pi 4 heatsink (if `EdgeHot` fires) · USB SSD for cp1 (needs its own 3 A PSU) · edge as PXE server for bare-metal OKD on the HP minis · register `kedge` in Backstage
