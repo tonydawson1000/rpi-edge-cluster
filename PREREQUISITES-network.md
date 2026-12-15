@@ -218,6 +218,25 @@ N0–N2 are **hard prerequisites** for plugging the Pis in; N3–N4 can overlap 
 
 ### Drift log
 
-| Date | Found in portal, not in code | Action (adopt / revert) |
+Step 2 checks were done through the UniFi Network API (read-only) on 2026-12-15, after the Network 11 state re-key
+(CHECKLIST Step 2a). `terraform plan` reports no changes, so the rows below are what code and UDR *both* say, plus
+what Terraform can't see.
+
+| Date | Found | Action |
 |---|---|---|
-| | | |
+| 2026-12-15 | UniFi Network 11.1.61 re-keyed every object to UUIDs; state pointed at old IDs | **Fixed:** provider 1.1.0, 52 resources re-imported; `plan` clean (`home-iac-udr` `41c783c`) |
+| 2026-12-15 | Config applied in July was never committed (Vault/Ollama groups and rules, port renames) | **Adopted:** committed as-is (`859dac6`); Ollama rules to review |
+| 2026-12-15 | 3 orphan duplicate port profiles, one on Default with all VLANs tagged | **Reverted:** deleted by ID; 7 profiles remain |
+| 2026-12-15 | Entertainment SSID moved onto the Default network (Internal zone), not in code | **Adopted as-is** with `prevent_destroy` + TODO (N-20); move back after N-04 is fixed |
+| 2026-12-15 | Downstairs port 7 (game console) on Home, code said Entertainment | **Adopted:** Home for now; Entertainment after N-04 |
+| 2026-12-15 | Provider doesn't detect switch port-override drift (upstairs ports 2/3/7 names differ) | **Known gap:** check ports in the portal after `devices.tf` changes; names left as they are |
+| 2026-12-15 | **N-02 confirmed:** RPi → Gateway = Allow All (same for Untrusted Internet and Entertainment) | Fix in Step 4 PR 3 (RPi); others in Step 12 |
+| 2026-12-15 | **N-04 confirmed:** Untrusted Internet and Entertainment → Internal = Block All, no DNS allow, yet DHCP hands them Pi-hole (on Default, in Internal) | DNS to Pi-hole is blocked for Guests, IoT and Entertainment: the likely root cause of the Sky DNS failure. Fix in Step 4 PR 4 |
+| 2026-12-15 | **N-01 confirmed:** every port profile `forward = customize`, Tagged VLAN Management unset, no port security, no storm control | Step 4 PR 1 (port 7) and Step 12 PR 2 (the rest) |
+| 2026-12-15 | **N-05:** downstairs port 1 and upstairs port 7 both on the RPi Cluster profile, both link-down, no clients on VLAN 90 | Disable downstairs port 1 in Step 4 PR 1; "RPi-4" isn't plugged in |
+| 2026-12-15 | RPiCluster network: VLAN 90, `10.25.90.0/24`, DHCP `.100–.200`, DNS Pi-hole, IPv6 off, mDNS off, IGMP snooping off, no domain name | Matches §3.2; `domain_name` comes with PR 6a (N-09) |
+| 2026-12-15 | **N-10:** IPv6 off on every network | No v6 policies needed while it stays off; record in code (PR 6a) |
+| 2026-12-15 | mDNS reflector enabled for the Default network only | VLAN 90 already excluded; nothing to do |
+| 2026-12-15 | Teleport VPN enabled; the VPN zone has no networks; RPi ↔ VPN = Block All | N-06c: confirm which zone Teleport clients land in, then add the rule |
+| 2026-12-15 | Default network: UDR DNS (not Pi-hole), domain `localdomain`, mDNS on; not in Terraform | N-07, Step 12 |
+| 2026-12-15 | Firewall groups: 10 in code, the same 10 on the UDR | No drift |
