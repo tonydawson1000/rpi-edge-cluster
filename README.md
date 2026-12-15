@@ -145,8 +145,8 @@ SD-card longevity: journald volatile / log2ram, `noatime`, zram swap (no SD swap
 - **Addressing:** DHCP reservations on the UDR (single source of truth = UniFi, mirrored in NetBox), not static IPs on hosts. Plus one reserved **VIP** for DNS/NTP (keepalived) and a small pool for k3s LoadBalancer services (klipper/MetalLB L2).
 - **Physical topology:** Pis → **Edimax ES-5800G (unmanaged)** → *one* uplink cable → UniFi switch port. Because the Edimax can't tag, the UniFi port does the VLAN work:
   - Port profile: **Native VLAN = `edge-infra`**, **Tagged VLAN management = Block All** (stops any tagged frames leaking through the dumb switch).
-  - Enable storm control / port isolation features on that UniFi port if available; nothing else gets plugged into the Edimax (label it "EDGE ONLY").
-  - 4 Pi ports + 1 uplink used → 3 spare for future edge kit (Pi-hole stays on the UDR by design).
+  - Enable storm control / port isolation features on that UniFi port if available; nothing else gets plugged into the Edimax.
+  - 4 Pi ports + 1 uplink used → 3 spare for future edge kit (Pi-hole stays on the UDR by design). Port map: §4.3.
   - Record the Edimax in NetBox as an unmanaged device with a cable to the UniFi port — it won't appear in UniFi's topology map, so NetBox is the only place it's documented.
 
 ### 4.1 Edimax behind one upstairs UniFi port — trade-offs
@@ -156,7 +156,7 @@ SD-card longevity: journald volatile / log2ram, `noatime`, zram swap (no SD swap
 | Costs nothing; uses one UniFi port instead of four | **No PoE** → irrelevant: Anker powers everything, W2/W3 can't do PoE anyway |
 | Hard VLAN boundary: an access-only uplink means nothing behind the Edimax can reach another VLAN at layer 2 | **No per-Pi visibility** (UniFi sees 4 MACs on one port; no per-port stats, can't disable one Pi's port) → node_exporter + NetBox cabling fill the gap |
 | Pi-to-Pi traffic stays on the Edimax at 1 Gb/s and never touches the UDR | **Pi-to-Pi traffic isn't firewalled by the UDR** (same VLAN, local L2) → host nftables on each node (Phase 5) |
-| One cable = one kill switch for the whole edge tier | **Anyone plugging into a spare Edimax port lands in `edge-infra`** → MAC restriction on the UniFi port + blank the spare ports |
+| One cable = one kill switch for the whole edge tier | **Anyone plugging into a spare Edimax port lands in `edge-infra`** → MAC restriction on the UniFi port |
 | Tidy physical grouping upstairs | **No spanning tree on the Edimax**: a cable looped between two of its ports causes a broadcast storm → loop protection + storm control on the UniFi port |
 | | Single 1 Gb/s uplink shared by all four → fine: real traffic is DNS, NTP, images, metrics |
 
@@ -168,7 +168,6 @@ SD-card longevity: journald volatile / log2ram, `noatime`, zram swap (no SD swap
 - [ ] VLAN has **no Wi-Fi SSID** mapped (wired only)
 - [ ] **DHCP Guard:** only the UDR is a trusted DHCP server on `edge-infra`
 - [ ] Zone firewall: `edge-infra` denied by default to internal networks; allows per §4 Firewall intent
-- [ ] Physical: port blockers in Edimax spare ports 5–7, label "EDGE ONLY — uplink port 8"
 - [ ] Leave jumbo frames off (the uplink path is MTU 1500)
 - [ ] Known quirk: if the Pi 3B+ link flaps, turn off Energy-Efficient Ethernet on it (`dtparam=eee=off` in `config.txt`)
 - **Firewall intent (UDR zone rules):**
@@ -178,6 +177,23 @@ SD-card longevity: journald volatile / log2ram, `noatime`, zram swap (no SD swap
   - `edge-infra` → anything else internal: **deny** by default.
 - **DNS integration:** existing Pi-hole stays the household resolver and **conditionally forwards** the lab zone to the edge VIP. Lab zone records live in git and are deployed by Ansible (delivers the "Pi-hole local records as code" goal).
 - Note: `homelab.local` overlaps mDNS (`.local`). Moving the edge zone to something like `lab.<your-domain>` (internal-only, split-horizon) is a natural follow-on now you own the domain.
+
+### 4.3 Edimax port map
+
+Cabled 2026-12-15 (photos in the [build log](evidence/README.md)). Pis count down from port 8; the uplink sits at
+the other end, next to the DC-in jack.
+
+| Edimax port | Cable colour | Goes to |
+|---|---|---|
+| 8 | black | `edge-cp1` (Pi 4) |
+| 7 | red | `edge-w1` (Pi 3B+) |
+| 6 | blue | `edge-w2` (Pi 3B) |
+| 5 | grey | `edge-w3` (Pi 3B) |
+| 4, 3, 2 | — | spare, empty |
+| 1 | — | **uplink** to upstairs UniFi switch port 7; left unplugged until Step 6 |
+
+No "EDGE ONLY" label or port blockers on the spare ports: nothing reaches VLAN 90 through a spare port once the
+upstairs port 7 MAC restriction is on (§4.2).
 
 ---
 

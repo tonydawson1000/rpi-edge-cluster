@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** record the edimax port map, power cabling and step 1b photos
 - **docs(docs):** tick the step 0 and step 1 items done so far
 - **docs(docs):** add the step 1 sd card logs, build photos and build log
 - **fix(scripts):** retry the card eject and explain what to do if macos holds it

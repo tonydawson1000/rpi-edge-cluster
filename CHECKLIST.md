@@ -51,9 +51,9 @@ PASS = `Data LOST: 0.00 Byte`, ~29.7 GiB usable. Leave the cards **blank**; noth
 - [x] Peel off the old IP stickers; relabel each Pi with its new hostname: `edge-cp1` (Pi 4), `edge-w1` (3B+), `edge-w2`, `edge-w3` (3B). Old stickers destroyed; labels use the short form `CP1` · `W1` · `W2` · `W3` (hostnames stay `edge-*`)
 - [x] Stack order: **`edge-cp1` (Pi 4) on top** (no heatsink, needs the airflow); W3's short screws go on the top or base layer, as before. Top to bottom: cp1, w1, w2, w3; the short screws are the stack's feet
 - [x] Before tightening the stack, confirm you can still reach **each SD slot** (you'll be swapping cards during rebuilds)
-- [ ] Edimax ES-5800G: Pis on ports 1–4, **port 8 = uplink** (leave unplugged); label it "EDGE ONLY — uplink port 8"; blank ports 5–7 if you have port blockers
-- [ ] Power: Anker PowerPort 6 → 4 Pis + Edimax (USB→barrel cable). Use the short, thick Anker cables. **Leave the Anker unplugged at the wall**
-- [ ] Photograph the finished build; add it to the [build log](evidence/README.md) (see its photo rules)
+- [x] Edimax ES-5800G: Pis on ports 8–5, **port 1 = uplink** (leave unplugged). Port map in [README §4.3](README.md#43-edimax-port-map): `edge-cp1` black → 8, `edge-w1` red → 7, `edge-w2` blue → 6, `edge-w3` grey → 5. No switch label or port blockers (dropped: the MAC restriction on upstairs port 7 is the real control)
+- [x] Power: Anker PowerPort 6 → 4 Pis + Edimax (USB→barrel cable). Use the short, thick Anker cables. **Leave the Anker unplugged at the wall**. USB-C → `edge-cp1`, micro-USB → W1–W3; confirmed unplugged
+- [x] Photograph the finished build; add it to the [build log](evidence/README.md) (see its photo rules)
 
 **Gate:** 4 tested cards, cluster physically assembled, nothing powered.
 
@@ -125,7 +125,7 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 - [ ] Render cloud-init per node: `HOSTNAME=edge-cp1 DOMAIN=<Step 3> SSH_PUBKEY=…` → `user-data` (README §9.2)
 - [ ] Pi 4 only: update the EEPROM bootloader first (Imager → Misc utility → Bootloader) using `cp1`'s card, then re-flash that card
 - [ ] Flash Raspberry Pi OS **Lite 64-bit** (Trixie) to each card; copy `user-data`, `network-config`, `meta-data` onto bootfs
-- [ ] Plug Edimax port 8 → upstairs switch **port 7**. Insert cards. Plug the Anker into the wall
+- [ ] Plug Edimax **port 1** → upstairs switch **port 7**. Insert cards. Plug the Anker into the wall
 - [ ] Each node appears in the UniFi client list on VLAN 90 from the `.100–.200` pool; SSH by key works; password login refused
 - [ ] Run README §1.3 on each node and record: model, **revision code (confirms Pi 4 RAM)**, serial, **MAC**, `get_throttled`, temperature
   - [ ] `edge-cp1` · rev ____ · RAM ____ · MAC ____ · throttled ____
