@@ -61,18 +61,49 @@ PASS = `Data LOST: 0.00 Byte`, ~29.7 GiB usable. Leave the cards **blank**; noth
 
 ## Step 2 — Network drift check (1 evening, read-only)
 
-- [ ] `home-iac-udr`: commit `.terraform.lock.hcl` (N-14), remove its ignore line
+> **Order from here (2026-12-15):** 2b repo guardrails → finish the open Step 2 portal checks → Step 3 decisions → Step 4 PRs → power on the Pis.
+> The portal checks are read-only but **must** be done before Step 4: they decide what the VLAN 90 PRs change.
+> 2b goes first because Step 4 is the first change made by PR, and those PRs should run through the hooks.
+
+- [x] `home-iac-udr`: commit `.terraform.lock.hcl` (N-14), remove its ignore line (`41c783c`)
 - [ ] Un-mark non-secret variables (VLAN IDs and names) as `sensitive` so plans are readable (N-16)
-- [ ] `terraform init && terraform plan -refresh-only` → record every difference in the drift log (PREREQUISITES §7)
-- [ ] `terraform plan` → record what code would change
+- [x] `terraform plan` → drift found and reconciled in 2a; `plan` is now clean
+- [ ] Record the 2a findings in the drift log (PREREQUISITES §7): Network 11 UUID re-key, Entertainment SSID on Default, orphan port profiles, port 7 on Home, provider blind to port drift
 - [ ] Portal eyeball, PREREQUISITES §3.2 table, row by row; especially:
-  - [ ] RPiCluster network: VLAN 90, `10.25.90.0/24`, DHCP `.100–.200`, DNS = Pi-hole, IPv6 state, mDNS state
+  - [ ] RPiCluster network: VLAN 90, `10.25.90.0/24`, DHCP `.100–.200`, DNS = Pi-hole, IPv6 state, mDNS state *(API: VLAN 90 and DNS `10.25.1.2` confirmed; check the rest)*
   - [ ] Zone Matrix: RPi → **Gateway** cell (N-02), hand-made policies (drift), VPN zone membership
-  - [ ] Guests / IoT / Entertainment → Internal: is there a DNS allow? (N-04: answers "drift or broken")
-  - [ ] Upstairs switch **port 7**: profile, Tagged VLAN Management, port security, storm control
-  - [ ] Downstairs switch **port 1**: anything linked?
+  - [ ] Guests / IoT / Entertainment → Internal: is there a DNS allow? (N-04: answers "drift or broken") *(API: no custom policy exists for these zones, so DNS to Pi-hole is likely blocked. Probable cause of the Sky DNS problem, and why the Entertainment SSID ended up on Default. Confirm in the Zone Matrix)*
+  - [ ] Upstairs switch **port 7**: profile, Tagged VLAN Management, port security, storm control *(API: forward = customize, Tagged VLAN Management unset, so N-01 is live)*
+  - [ ] Downstairs switch **port 1**: anything linked? *(API: still on the RPi Cluster profile, so N-05 is live)*
   - [ ] Global Multicast DNS (mDNS reflector): which VLANs
-- [ ] Where does the Terraform state file live, and is it backed up? (N-13)
+- [x] Where does the Terraform state file live, and is it backed up? (N-13) Local on the Mac, backed up 2026-12-15; remote options reviewed later (Step 12)
+
+### 2a. Reconcile after the UniFi Network 11 ID migration (one-off, direct to `main`)
+
+Network 11.1.61 re-keyed every UDR object to UUIDs, so the old state pointed at IDs that no longer exist (22 "not found" errors).
+
+- [x] UDR backup downloaded; copies of `terraform.tfstate` + `.backup` kept (2026-12-15)
+- [x] Commit the applied-but-uncommitted July snapshot (port renames, Vault/Ollama port groups and rules, Entertainment SSID)
+- [x] Delete the 3 orphan duplicate port profiles (Work, RPi Cluster, Guests-on-Default), by exact ID
+- [x] Provider `filipowm/unifi` 1.0.0 → 1.1.0 (imports Network 11 UUIDs)
+- [x] Re-key state: 52 `import` blocks, plan = 52 import / 0 add / 0 destroy, apply, then `plan` = no changes (done 2026-12-15: commits `859dac6` + `41c783c`)
+- [x] Entertainment SSID codified exactly as live (on Default, WPA2, `prevent_destroy`), TODO to move it back to Entertainment
+- [x] Downstairs port 7 (game console) stays on **Home** for now; move to Entertainment once Entertainment DNS works
+- [ ] Known gap: the provider does not detect switch `port_override` drift, so check port names and profiles by API or by eye
+
+### 2b. `home-iac-udr` repo guardrails (before any Step 4 PR)
+
+Private repo on GitHub Free: **branch protection and rulesets are unavailable** (API returns 403, "Upgrade to GitHub Pro").
+Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostly client-side.
+
+- [ ] `.pre-commit-config.yaml`: pre-commit-hooks (incl. `detect-private-key`, `no-commit-to-branch main`), terraform fmt/validate/tflint/trivy, gitleaks, conventional-pre-commit (scopes for this repo)
+- [ ] Signed commits: already on locally (SSH signing); GitHub can show *Verified* but cannot **require** it
+- [ ] `cliff.toml` + `CHANGELOG.md` + `CONTRIBUTING.md`, `.gitattributes`, `.github/CODEOWNERS`, PR template
+- [ ] GitHub Actions PR checks (PR title, changelog, `terraform fmt`/`validate`): run on the free minutes, **informational only** (cannot be made required)
+- [ ] Repo settings (free): squash merge only, delete branch on merge, Dependabot alerts + version updates for the `terraform` ecosystem
+- [ ] Not available free on private repos: rulesets/branch protection, required signatures/checks, secret scanning + push protection, CodeQL
+- [x] Decided 2026-12-15: stay on **GitHub Free** (client-side discipline). Making it public is ruled out: it is a map of the home network
+- [ ] `CLAUDE.md` linking this repo and `rpi-edge-cluster`
 
 **Gate:** drift log filled in; every drift item marked *adopt into code* or *revert*.
 
@@ -200,8 +231,19 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 - [ ] 🌐 **PR 2 (N-01, everywhere):** `tagged_vlan_mgmt = "block_all"` on every other access-port profile (HomeLab pve4–6, Entertainment, Home, IoT), port by port at a quiet time
 - [ ] **N-07:** import the Default network + UDR port overrides into Terraform; fix the "Not Used" comment
 - [ ] **N-08:** Work VLAN into its own zone (Internet + DNS only)
-- [ ] **N-12:** step-ca cert on the UDR → `insecure = false`
-- [ ] **N-13:** encrypted remote Terraform state
+- [ ] **N-12: give the UDR a trusted SSL cert, then turn TLS verification back on.** *When:* only once the infra exists. Prerequisites: step-ca running (not yet scheduled in this plan), the Step 3 domain decided, and a DNS name for the UDR (e.g. `udr.lab.<your-domain>`) in Pi-hole.
+  - [ ] Issue the UDR a cert from step-ca, with SANs for its DNS name and its management IP
+  - [ ] Install it on the UDR (UniFi OS; Terraform does not manage this), and document the method in `home-iac-udr`'s README
+  - [ ] Plan renewal: step-ca's default certs last 24 h, so either set a longer lifetime for this one or automate renewal and reinstall
+  - [ ] Trust the step-ca root on the Mac that runs Terraform
+  - [ ] `home-iac-udr`: point `api_url` at the DNS name, then set `insecure = false` (PR: `plan` shows no diff and the API connection verifies)
+  - [ ] Rotate the UniFi API key, since until now it crossed an unverified connection
+- [ ] **N-13: review remote Terraform state options** (decided 2026-12-15: stay on **Terraform**, not OpenTofu; local state is fine while it is one person on one Mac)
+  - [ ] Preferred candidate: **Azure Storage** (`azurerm` backend) on the MSDN subscription: blob lease locking, encryption at rest, Entra ID auth (no storage keys), versioning + soft delete on the container
+  - [ ] Compare with S3 (native lock file, SSE-KMS) and HCP Terraform (local execution); rule out homelab-hosted backends (chicken and egg)
+  - [ ] Plain Terraform does not encrypt state client-side: the Wi-Fi passphrases stay readable to anyone with access to the container, so lock down RBAC
+  - [ ] Check what happens to the state if the MSDN subscription lapses (credits end, or the benefit ends with the job)
+  - [ ] *Do it sooner* if Terraform runs from a second machine, or CI ever runs `plan`
 - [ ] **N-17 / N-18:** README auth notes; comment the Entertainment WPA2/PMF choice
 - [ ] Pi-hole: hygiene overhaul + local records as code; then move to an **Infra VLAN**
 - [ ] VPN (Teleport) access review: which zones and ports clients can reach
