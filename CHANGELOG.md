@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** record the step 2 drift check and repo guardrails
 - **docs(docs):** record the udr reconcile and plan the next network steps
 - **docs(docs):** record the edimax port map, power cabling and step 1b photos
 - **docs(docs):** tick the step 0 and step 1 items done so far
