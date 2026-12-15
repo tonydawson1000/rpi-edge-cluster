@@ -113,7 +113,7 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 
 - [x] **Internal domain** (N-09): `lab.<your-domain>`, with `edge.lab.<your-domain>` for the Pis. Never `.local`. The real domain stays out of plaintext in this public repo (render it from a SOPS-encrypted value)
 - [x] What is **"RPi-4"** on upstairs port 7? A spare Pi that powers the Pico (advent calendar, mini projects); not connected now. Ignored for now, see Backlog
-- [x] OK to **disable downstairs port 1** (N-05)? **No:** it is the likely port for the PS5 when it moves downstairs (wired; upstairs it uses Wi-Fi). It must not stay on the RPi Cluster profile, see Step 4 PR 1
+- [x] OK to **disable downstairs port 1** (N-05)? **Yes:** it was only there in case the cluster lived downstairs (no plans to). The PS5 is on downstairs **port 7** (Home today, Entertainment once DNS is fixed)
 - [x] **IPv6** on VLAN 90 (N-10): **off everywhere** (it is today); revisit only if something needs it
 - [x] Pi-hole → dedicated **Infra VLAN**: **after the edge is live** (Step 12)
 - [x] Is **NetBox** built yet? Assume **not** (it may exist as a VM on Proxmox: check later). NetBox records stay as YAML in git (Step 5); the playbook runs when NetBox exists; it doesn't block the build
@@ -126,7 +126,7 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 
 Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 
-- [ ] **PR 1 (N-01, N-05):** upstairs port 7 profile → `forward = "native"`, `tagged_vlan_mgmt = "block_all"`, storm control on; renamed "RPi Edge — Edimax uplink". Port security **not yet** (MACs unknown until Step 6). Downstairs port 1 → **Home** profile (like the game console on port 7), renamed "Port 1 - (PS5)", so the PS5 never lands on VLAN 90; Entertainment later, with the other consoles
+- [ ] **PR 1 (N-01, N-05):** upstairs port 7 profile → `forward = "native"`, `tagged_vlan_mgmt = "block_all"`, storm control on; renamed "RPi Edge — Edimax uplink". Port security **not yet** (MACs unknown until Step 6). Downstairs port 1 → `Disabled` profile (unused; re-enable with a real profile if ever needed)
   - [ ] Verify in portal: port 7 shows native 90, tagged = Block All
 - [ ] **PR 3 (N-02):** RPi zone → Gateway: allow DHCP (UDP 67–68) and ICMP, block everything else
 - [ ] **PR 4 (N-03, N-04):** Pi-hole address group; RPi → Internal DNS scoped to **Pi-hole IP only**; drop RPi → Internal 80/443; drop Internal → RPi 80/443 (N-06f)

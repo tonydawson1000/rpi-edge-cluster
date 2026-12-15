@@ -260,7 +260,7 @@ Later (Tier 2 / backlog): Pi 4 → USB SSD boot; PXE/iPXE (or matchbox) on edge 
 
 - Internal domain: **`lab.<your-domain>`**, with **`edge.lab.<your-domain>`** for the Pis; never `.local`. The real domain isn't written in plaintext here (public repo).
 - "RPi-4": a spare Pi that powers a Pico for small projects; not connected; parked in the Backlog, never on VLAN 90.
-- Downstairs port 1: **kept**, for the PS5; moves off the RPi Cluster profile to Home in Step 4 PR 1 (Entertainment later).
+- Downstairs port 1: **disabled** in Step 4 PR 1 (unused; the cluster stays upstairs). The PS5 is on downstairs port 7: Home today, Entertainment once DNS is fixed.
 - IPv6: **off on every network**.
 - Pi-hole Infra VLAN: **after the edge is live**.
 - NetBox: assumed not built; inventory stays as YAML in git until it is.

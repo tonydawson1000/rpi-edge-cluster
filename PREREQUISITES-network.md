@@ -185,7 +185,7 @@ Then, as separate PRs:
 
 1. **Internal domain** (N-09): adopt `lab.<your-domain>` / `edge.lab.<your-domain>`, or another name? (Blocks cloud-init `fqdn`, which is currently `homelab.local` in the template.) **Decided:** `lab.<your-domain>` / `edge.lab.<your-domain>`.
 2. **"RPi-4" on upstairs port 7**: what is it, and does it stay on VLAN 90? **Decided:** a spare Pi for a Pico; not connected; Backlog, not VLAN 90.
-3. **Downstairs port 1**: OK to disable? **Decided:** no, it is for the PS5; move it to the Home profile (Step 4 PR 1).
+3. **Downstairs port 1**: OK to disable? **Decided:** yes (Step 4 PR 1); the cluster stays upstairs.
 4. **Pi-hole → Infra VLAN**: now, or after the edge is live? (Recommend after; codify Default for now.) **Decided:** after.
 
 ---
