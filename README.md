@@ -256,7 +256,16 @@ Later (Tier 2 / backlog): Pi 4 → USB SSD boot; PXE/iPXE (or matchbox) on edge 
 
 - VLAN: **existing VLAN 90 `RPiCluster` (`10.25.90.0/24`)**, uplink on **upstairs switch port 7**; overhaul per PREREQUISITES-network.md.
 
-**Still open:** see PREREQUISITES-network.md §5 (internal domain name, "RPi-4" on port 7, disabling downstairs port 1, Pi-hole Infra VLAN timing).
+### Decided (2026-12-15, CHECKLIST Step 3)
+
+- Internal domain: **`lab.<your-domain>`**, with **`edge.lab.<your-domain>`** for the Pis; never `.local`. The real domain isn't written in plaintext here (public repo).
+- "RPi-4": a spare Pi that powers a Pico for small projects; not connected; parked in the Backlog, never on VLAN 90.
+- Downstairs port 1: **kept**, for the PS5; moves off the RPi Cluster profile to Home in Step 4 PR 1 (Entertainment later).
+- IPv6: **off on every network**.
+- Pi-hole Infra VLAN: **after the edge is live**.
+- NetBox: assumed not built; inventory stays as YAML in git until it is.
+
+**Still open:** which zone Teleport VPN clients land in (N-06c).
 
 ---
 
