@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** add the pi-hole safety net step and the everything-as-code path
 - **docs(docs):** plan static ips for the edge nodes and pi-hole dns as code
 - **docs(docs):** add the work isolated network step and work boundary rule
 - **docs(docs):** record the step 3 decisions
