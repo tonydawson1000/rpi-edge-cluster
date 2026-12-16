@@ -168,7 +168,8 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
   - [ ] ~~Downstairs port 1 → `Disabled` profile~~ **Didn't work:** UniFi Network 11 stored a `forward = "disabled"` profile as **allow all** (every VLAN, Default native). No port used it; deleted in #4. Port 1 stays on the locked-down RPi profile (VLAN 90 only, link down) for now
   - [ ] **N-05 follow-up:** find how 11.x disables a port (likely a setting on the port itself, not a profile); test on downstairs port 1, check via the API that it carries nothing, then codify. Also check the provider can express it
   - [ ] Rename upstairs port 7 → "RPi Edge — Edimax uplink" in the portal (optional; the provider doesn't push port names)
-- [ ] **PR 3 (N-02):** RPi zone → Gateway: allow DHCP (UDP 67–68) and ICMP, block everything else
+- [x] **PR 3 (N-02):** RPi zone → Gateway: allow DHCP (UDP 67) and ICMP, block everything else (logged). *(Applied 2026-12-16, `home-iac-udr` #5 + #6; re-plan clean; API order: DHCP, ICMP, Block All, then the built-in Allow All)*
+  - Lesson: the UDR rejects "auto allow return traffic" on policies towards Gateway (400); keep it `false` there
 - [ ] **PR 4 (N-03, N-04):** Pi-hole address group; RPi → Internal DNS scoped to **Pi-hole IP only**; drop RPi → Internal 80/443; drop Internal → RPi 80/443 (N-06f)
   - [ ] Codify whatever Step 2 found for Guests / IoT / Entertainment DNS
   - [ ] Verify: a phone on Guests, a TV/Sky on Entertainment and a smart plug on IoT still resolve names
