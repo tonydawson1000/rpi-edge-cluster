@@ -43,7 +43,7 @@ All four are ARMv8 / **arm64-capable** — run 64-bit everywhere.
 # Model + revision code (revision decodes RAM: Pi4 c031xx = 4GB, b031xx = 2GB, d031xx = 8GB)
 cat /proc/device-tree/model; echo; grep -E 'Revision|Serial' /proc/cpuinfo
 free -h
-ip -br link show eth0                      # MAC for DHCP reservation
+ip -br link show eth0                      # MAC for the UDR fixed-IP entry
 vcgencmd get_throttled                     # 0x0 = no under-voltage/throttling ever
 vcgencmd measure_temp
 sudo rpi-eeprom-update                     # Pi 4 only — bootloader version
@@ -142,7 +142,7 @@ SD-card longevity: journald volatile / log2ram, `noatime`, zram swap (no SD swap
 
 - **VLAN: existing `RPiCluster`, VLAN 90, `10.25.90.0/24`**, zone `rpi_cluster_isolated`, defined in `home-iac-udr`. Wired only, no SSID mapped. Needs a lockdown overhaul first (see PREREQUISITES-network.md). Wherever this doc says `edge-infra`, read VLAN 90.
 - **Uplink: upstairs UniFi switch port 7**, already on the RPi Cluster port profile.
-- **Addressing:** DHCP reservations on the UDR (single source of truth = UniFi, mirrored in NetBox), not static IPs on hosts. Plus one reserved **VIP** for DNS/NTP (keepalived) and a small pool for k3s LoadBalancer services (klipper/MetalLB L2).
+- **Addressing (changed 2026-12-16):** **static IPs on the hosts** (cloud-init) **plus** a matching fixed-IP entry on the UDR, both generated from one addressing file in git: `edge-cp1` `.11`, workers `.21–.23`, DNS/NTP **VIP** `.53` (keepalived), k3s LoadBalancer pool `.240–.254`. Full plan with growth room: PREREQUISITES §6. Static on the host means Tier 0 DNS and k3s don't depend on the router's DHCP.
 - **Physical topology:** Pis → **Edimax ES-5800G (unmanaged)** → *one* uplink cable → UniFi switch port. Because the Edimax can't tag, the UniFi port does the VLAN work:
   - Port profile: **Native VLAN = `edge-infra`**, **Tagged VLAN management = Block All** (stops any tagged frames leaking through the dumb switch).
   - Enable storm control / port isolation features on that UniFi port if available; nothing else gets plugged into the Edimax.
@@ -217,7 +217,7 @@ rpi-edge-cluster/                  # repo root
 └── gitops/                    # Flux: clusters/edge/{infra,apps}
 ```
 
-Flow: **NetBox (intent) → UniFi reservations → cloud-init (first boot) → Ansible (host config, Tier 0, k3s) → Flux (everything in-cluster)**. Secrets via SOPS + age in the repo (no dependency on lab Vault).
+Flow: **addressing file / NetBox (intent) → cloud-init static IP (first boot) + UniFi fixed-IP entries → Ansible (host config, Tier 0, k3s) → Flux (everything in-cluster)**. Secrets via SOPS + age in the repo (no dependency on lab Vault).
 
 ---
 
@@ -230,7 +230,7 @@ Assumes evenings (~2 h) — **≈ 14 sessions, 4–5 weeks at a relaxed pace** (
 | 0 | **Decide + network prerequisites** | Close remaining questions; scaffold the repo layout (§5); run PREREQUISITES-network.md steps N0–N2 (drift check, lock port 7, Gateway block, DNS scoping). No purchases | Prereq P1 findings closed | 3–4 |
 | 1 | **Wipe, test & verify** | Run the SD runbook (§8) on all four cards — wipe and health-test in one pass; Pi 4: reset/update EEPROM bootloader via Imager "Misc utility → Bootloader"; boot each, run §1.3, record serial/MAC/revision | 4 cards pass `f3read` with 0 corrupted sectors; specs confirmed; MACs captured; `get_throttled = 0x0` on the Anker | 1 (+ card wipe running in background) |
 | 2 | **NetBox** | Run `netbox-rpi-edge.yml` (device types, devices, interfaces, tags); add VLAN, prefix, reserved IPs, VIP | NetBox = intended state | 1 |
-| 3 | **Network** | Create VLAN/network on UDR, DHCP reservations from NetBox, switch port profiles, zone firewall rules, Pi-hole conditional forward placeholder | Node pulls reserved IP on correct VLAN; rule tests pass | 1 |
+| 3 | **Network** | Create VLAN/network on UDR, fixed-IP entries matching the static IPs, switch port profiles, zone firewall rules, Pi-hole conditional forward placeholder | Node comes up on its static IP on the correct VLAN; rule tests pass | 1 |
 | 4 | **Flash** | Render `user-data` per node (hostname, user, SSH key, no passwords); flash RPi OS Lite 64-bit with `rpi-imager` CLI (or `dd` + copy cloud-init files onto bootfs) | All 4 nodes SSH-reachable by key, by hostname | 1 |
 | 5 | **Ansible baseline** | `base` + `hardening`: disable Wi-Fi/BT, unattended-upgrades, journald volatile, zram, sshd hardening, nftables host fw, node_exporter | `ansible-playbook site.yml` idempotent (2nd run = 0 changed) | 2 |
 | 6 | **Tier 0** | chrony (W1/W2 serve NTP), authoritative DNS for lab zone (e.g. CoreDNS file plugin, zone from git), keepalived VIP; switch Pi-hole forward to VIP | Kill W1 → VIP fails over, lab still resolves | 1–2 |
@@ -406,7 +406,7 @@ Raspberry Pis do their own Pi-specific flavour of this (not quite standard PXE):
 |---|---|---|
 | cloud-init templates, Ansible roles, Flux manifests, docs | ✅ Plain | The point of the repo |
 | Hostnames, internal (RFC 1918) IPs, VLAN IDs, subnets | ✅ Plain | Low sensitivity. Reconnaissance value only to someone already inside your network. Accepted in this public repo |
-| MAC addresses | ✅ Plain | Low sensitivity; needed for DHCP reservations and port MAC restriction |
+| MAC addresses | ✅ Plain | Low sensitivity; needed for UDR fixed-IP entries and port MAC restriction |
 | Device serial numbers, real domain name | ⚠️ Keep out of plaintext | No need for them in public; serials go in NetBox, the domain is `<your-domain>` in docs |
 | Your SSH **public** key | ✅ Plain | Public by definition |
 | Static **public** IP, Cloudflare zone details | 🔒 **Encrypted only** — SOPS + age | This is what points an attacker *at* you. Never plaintext in this repo (`.sops.yaml` encrypts `public_ip` and `cloudflare_*` keys) |

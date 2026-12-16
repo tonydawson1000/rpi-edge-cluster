@@ -178,7 +178,8 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 ## Step 5 — Addressing & inventory as code (1 evening)
 
 - [ ] Fill `netbox/netbox-rpi-edge.yml` → set `site`; serials/MACs come in Step 6
-- [ ] Record the VLAN 90 plan (PREREQUISITES §6): reservations `.11–.14`, DNS/NTP VIP `.53`, LB pool `.240–.250`
+- [ ] Record the VLAN 90 plan (PREREQUISITES §6) in **one addressing file** in git: `edge-cp1` `.11`, `edge-w1–w3` `.21–.23`, DNS/NTP VIP `.53`, LB pool `.240–.254`, k3s API VIP `.10` reserved
+- [ ] Names: `edge-cp1.edge.lab.<your-domain>` etc. (Step 3), rendered from the same file
 - [ ] Run the NetBox playbook (if NetBox exists); otherwise commit the YAML and move on
 - [ ] Generate an `age` key for SOPS; back up the private key in your password manager; add `.sops.yaml` (age **public** key as recipient) to `rpi-edge-cluster` (the `gitleaks` and SOPS pre-commit hooks are already in place)
 
@@ -189,10 +190,11 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 ## Step 6 — Flash & first boot (🔌 1 evening)
 
 - [ ] Render cloud-init per node: `HOSTNAME=edge-cp1 DOMAIN=<Step 3> SSH_PUBKEY=…` → `user-data` (README §9.2)
+- [ ] Render `network-config` per node with its **static IP** from the addressing file (`/24`, gateway `.1`, DNS = Pi-hole for now). Static from first boot, so no DHCP step
 - [ ] Pi 4 only: update the EEPROM bootloader first (Imager → Misc utility → Bootloader) using `cp1`'s card, then re-flash that card
 - [ ] Flash Raspberry Pi OS **Lite 64-bit** (Trixie) to each card; copy `user-data`, `network-config`, `meta-data` onto bootfs
 - [ ] Plug Edimax **port 1** → upstairs switch **port 7**. Insert cards. Plug the Anker into the wall
-- [ ] Each node appears in the UniFi client list on VLAN 90 from the `.100–.200` pool; SSH by key works; password login refused
+- [ ] Each node appears in the UniFi client list on VLAN 90 at its **static IP** (`.11`, `.21–.23`), not from the `.100–.200` pool; SSH by key works; password login refused. A node in the pool means its `network-config` didn't apply
 - [ ] Run README §1.3 on each node and record: model, **revision code (confirms Pi 4 RAM)**, serial, **MAC**, `get_throttled`, temperature
   - [ ] `edge-cp1` · rev ____ · RAM ____ · MAC ____ · throttled ____
   - [ ] `edge-w1` · rev ____ · MAC ____ · throttled ____
@@ -206,12 +208,25 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 7 — Lock it to the known MACs (🌐 30 min)
 
-- [ ] `home-iac-udr`: DHCP reservations `.11–.14` (`unifi_user` fixed IPs) for the 4 MACs
+- [ ] `home-iac-udr`: **reserve** the static IPs: a `unifi_user` fixed-IP entry per node (MAC → `.11`, `.21–.23`, named `edge-cp1` etc.), so the UDR shows the names and never hands those IPs out
+- [ ] **UDR tidy-up** (found via API 2026-12-16; recheck once the MACs are known):
+  - [ ] No old UDR client entries match the 4 Pis' Raspberry Pi MAC prefixes (they were likely forgotten); confirm against the real MACs from Step 6 and remove any stale names or fixed IPs
+  - [ ] Two stale fixed IPs sit **inside the VLAN 90 dynamic pool**: the spare RPi-4's (last seen July) and an old Proxmox host entry (that host now lives on HomeLab). Remove both (the RPi-4 gets a new home per the Backlog)
+  - [ ] UDR local DNS records: none today; keep it that way (Pi-hole owns local DNS)
 - [ ] Port 7 profile: `port_security_enabled = true` + the 4 MACs
 - [ ] NetBox: serials, MACs, IPs, cables → status `active`
-- [ ] Reboot all 4 → each takes its reserved IP. Test: a laptop plugged into a spare Edimax port gets **no** connectivity
+- [ ] Reboot all 4 → each comes back on its static IP and shows by name in the UDR. Test: a laptop plugged into a spare Edimax port gets **no** connectivity
 
 **Gate:** only the 4 Pis can use port 7; addresses are fixed; NetBox matches reality.
+
+### 7b. Node names in Pi-hole, as code + tidy the hand-made records (30–60 min)
+
+- [ ] **Quiz first:** Pi-hole version (v5 `custom.list` vs v6 `pihole.toml` / REST API)? How is it managed today (web UI only)? Is there a backup (Teleporter export)?
+- [ ] Take a **Teleporter backup** of Pi-hole before changing anything
+- [ ] **Export and review every hand-made record** (A/AAAA "Local DNS" and CNAMEs). For each: keep (move into code), update, or delete. Watch for old names for these Pis, the old `homelab.local` names (N-09: never `.local`) and IPs that no longer exist
+- [ ] **Records as code:** A + PTR records for `edge-cp1`, `edge-w1–w3` and the VIP, generated from the addressing file and pushed by **Ansible** (works for v5 and v6; v6 can use its API). Hand edits in the Pi-hole UI stop here
+- [ ] Verify from Home: `edge-cp1.edge.lab.<your-domain>` resolves, and reverse lookup of `10.25.90.11` returns the name
+- [ ] The full Pi-hole hygiene overhaul stays in Step 12; this step only covers the edge names and the clean-up of old records
 
 ---
 
@@ -232,6 +247,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 - [ ] chrony on W1/W2 serving NTP; authoritative DNS for the edge zone (zone file from git); keepalived VIP `.53`
 - [ ] **PR 5 (N-06):** HomeLab → VIP 53/123; Home → RPi 6443; VPN → RPi 22/6443 (confirm VPN zone first); RPi → HomeLab ICMP/443/8006/6443; RPi → External 80/443/123 explicit
 - [ ] Pi-hole: conditional forwarding for the edge zone + `90.25.10.in-addr.arpa` → VIP
+- [ ] Decide whether Pi-hole **keeps** the 4 node records from Step 7b (break-glass: you can still SSH by name if the edge DNS is down) or drops them so the edge zone is the only source. Default: keep the node records, forward everything else
 - [ ] Failover test: power off W1 → names still resolve via W2
 
 **Gate:** lab and home can resolve edge names through Pi-hole; VIP fails over.
