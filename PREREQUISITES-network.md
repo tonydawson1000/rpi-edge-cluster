@@ -73,7 +73,7 @@ Downstairs port 1 ("RPi Cluster") and upstairs port 7 ("Cluster + RPi-4"). The e
 
 **N-08 · Internal zone is flat (Home + Work + Default, possibly VPN) [verify]**
 Built-in Internal → Internal is Allow All, so the **Work** VLAN (employer-managed laptops) can reach Home devices and Pi-hole's admin UI. Not an edge blocker, but it shapes where admin access *to* the edge comes from: rule N-06b should source **Home only**, never Work.
-→ Later: move Work into its own zone (Internet + DNS only).
+→ **Decided 2026-12-16:** a **Work Isolated** zone + dedicated Work SSID, internet only, blocked both ways from every other zone, public DNS (not Pi-hole). Scheduled as CHECKLIST Step 4b; see the *Work boundary rule* at the top of the checklist.
 
 **N-09 · DNS naming and mDNS: decide before flashing**
 Naming gets baked into hostnames, cloud-init (`fqdn:`), k3s TLS SANs and step-ca certificates, so it's expensive to change later.
