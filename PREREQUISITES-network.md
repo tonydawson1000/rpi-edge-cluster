@@ -193,15 +193,24 @@ Then, as separate PRs:
 
 ## 6. VLAN 90 addressing plan (proposed)
 
-| Range | Use |
-|---|---|
-| `10.25.90.1` | UDR gateway |
-| `10.25.90.11–14` | DHCP reservations: `edge-cp1`, `edge-w1`, `edge-w2`, `edge-w3` |
-| `10.25.90.53` | **Edge DNS/NTP VIP** (keepalived, W1/W2). Memorable on purpose |
-| `10.25.90.100–200` | Dynamic DHCP pool (existing): anything unknown shows up here |
-| `10.25.90.240–250` | k3s LoadBalancer pool (MetalLB/klipper) |
+**Decided 2026-12-16:** nodes get **static IPs** (set on the host by cloud-init) **and** a matching fixed-IP entry on the UDR. Blocks are sized so the last digit matches the node number, with room to grow.
 
-Reservations and VIP live in NetBox (IPAM) as the source of intent, and in Terraform (`unifi_user` fixed-IP resources) as the enforcement.
+| Range | Use | Today |
+|---|---|---|
+| `.1` | UDR gateway | ✓ |
+| `.2–.9` | Network kit (e.g. a managed switch replacing the Edimax) | spare |
+| `.10` | Reserved: **k3s API VIP** if the control plane ever goes HA (kube-vip) | spare |
+| `.11–.19` | **Control plane**: `edge-cp1` = `.11` (cp2/cp3 → `.12`/`.13`) | `.11` |
+| `.21–.29` | **Workers**: `edge-w1` = `.21`, `edge-w2` = `.22`, `edge-w3` = `.23` | `.21–.23` |
+| `.30–.49` | Future node groups (storage, GPU/accelerator, etc.) | spare |
+| `.50–.59` | **Service VIPs**: `.53` = edge DNS/NTP VIP (keepalived, W1/W2). Memorable on purpose | `.53` |
+| `.60–.99` | Spare | spare |
+| `.100–.200` | Dynamic DHCP pool (existing): anything unknown shows up here. Nothing static lives in it | ✓ |
+| `.201–.239` | Spare | spare |
+| `.240–.254` | k3s LoadBalancer pool (MetalLB/klipper; widened from `.240–.250`) | |
+
+One addressing file in git is the source of intent. It feeds cloud-init (static IP on the host), `home-iac-udr` (UDR fixed-IP client entry, so the UDR names the node and never leases the IP), NetBox, and the DNS records (Pi-hole, then the edge zone).
+**Host resolvers:** Pi-hole until Step 9; revisit once the edge VIP serves DNS (avoid a node depending on its own cluster to resolve).
 
 ---
 
