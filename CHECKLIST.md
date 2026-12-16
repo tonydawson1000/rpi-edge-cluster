@@ -121,6 +121,7 @@ Pi-hole is the household resolver and is entirely hand-made today: web UI only, 
   3. Add a `Host pihole` entry to `~/.ssh/config` (HostName, User, IdentityFile)
   4. Only once step 2 works, in **a second session** (keep the first open): set `PasswordAuthentication no` and `KbdInteractiveAuthentication no` in a drop-in under `/etc/ssh/sshd_config.d/`, run `sudo sshd -t`, then `sudo systemctl reload ssh`, and test a new login before closing the first session. Fallback if locked out: keyboard + HDMI on the Pi
   5. Never from the work laptop (Work boundary rule)
+- [ ] **Short-term home for backups (2026-12-16):** one private folder on the Mac (FileVault on) holding the UDR backups, old Terraform state and Pi-hole exports. **Make sure it isn't under `~/Desktop` or `~/Documents`** (iCloud "Desktop & Documents" sync is set up on this Mac) or any other synced folder. Only one copy for now (no Time Machine), so it's a stop-gap until N-24
 - [ ] **Backup 1: Teleporter** (settings, lists, local DNS, clients/groups):
   - UI: *Settings → Teleporter → Export* → downloads a `.zip`
   - or SSH: `cd /tmp && pihole-FTL --teleporter` writes the `.zip` in the current directory; copy it off with `scp`
@@ -327,6 +328,16 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Plain Terraform does not encrypt state client-side: the Wi-Fi passphrases stay readable to anyone with access to the container, so lock down RBAC
   - [ ] Check what happens to the state if the MSDN subscription lapses (credits end, or the benefit ends with the job)
   - [ ] *Do it sooner* if Terraform runs from a second machine, or CI ever runs `plan`
+- [ ] **N-24 · Secrets backup store** (decide alongside N-13: same Azure account). Today: one folder on one Mac. It holds UDR backups (`.unf`: the whole controller config, Wi-Fi keys included), **old Terraform state (plaintext Wi-Fi passphrases)**, Pi-hole Teleporter exports (password hash) and later the SD card images
+  - [ ] **Rule:** encrypt **before** it leaves the Mac, with `age` (the same tool as SOPS, Step 5) using a *backup* key pair. The private key lives in the password manager, so a cloud provider only ever holds ciphertext
+  - [ ] **Off-site (preferred):** an Azure Storage account on the MSDN subscription: a private container (no public or anonymous access), Entra ID auth, versioning + soft delete, optionally an immutability policy; the Cool/Archive tier for the SD images. A separate container from the Terraform state
+  - [ ] **Second local copy:** an encrypted external drive (APFS encrypted), updated after each big change, kept unplugged
+  - [ ] Small files (Teleporter `.zip`, a single `.unf`) can also go into the password manager as attachments; SD images can't (too big)
+  - [ ] Not: a bucket without client-side encryption, a synced consumer folder (iCloud/OneDrive/Drive) without `age` on top, or Keybase (not a long-term store). Nothing in any git repo
+  - [ ] **Retention:** keep the last N of each kind; delete old Terraform state copies once remote state (N-13) is live and verified
+  - [ ] **Restore test** once a year: decrypt one Teleporter export and one UDR backup and check they open; restore the SD image onto the spare card
+  - [ ] Same MSDN-lapse question as N-13 → the external drive is the fallback
+  - [ ] Later: automate the Pi-hole Teleporter export → `age` → upload (Step 2c "Later")
 - [ ] **N-17 / N-18:** README auth notes; comment the Entertainment WPA2/PMF choice
 - [ ] Pi-hole: hygiene overhaul + **everything as code** (Step 2c "Later"); then move to an **Infra VLAN**
 - [ ] **N-22 · Pi-hole blocklist overhaul (Claude: review, research, propose; you approve).** The current lists were added by hand long ago. Pi-hole is the **whole family's** internet path, so the rule is: **better protection without breaking sites or slowing lookups.** Needs Step 2c first (backups, SSH, app password, `pihole/` in the private repo)
