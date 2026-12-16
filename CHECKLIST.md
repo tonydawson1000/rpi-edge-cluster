@@ -115,21 +115,21 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 
 Pi-hole is the household resolver and is entirely hand-made today: web UI only, **no backup**. Checked 2026-12-16 (unauthenticated API probe): it runs **Pi-hole v6** (config in `/etc/pihole/pihole.toml`, REST API at `/api`); the exact version needs a login. Goal: **everything as code**. This step only makes it safe and reachable by automation; nothing about how it behaves changes.
 
-- [ ] **SSH key login** (yes, it makes sense: Ansible needs it, and it replaces password SSH):
-  1. On the Mac: use your existing ed25519 key (or `ssh-keygen -t ed25519 -C "admin-desk"`)
-  2. `ssh-copy-id -i ~/.ssh/id_ed25519.pub <user>@10.25.1.2`, then check `ssh <user>@10.25.1.2` logs in **without** a password prompt
-  3. Add a `Host pihole` entry to `~/.ssh/config` (HostName, User, IdentityFile)
-  4. Only once step 2 works, in **a second session** (keep the first open): set `PasswordAuthentication no` and `KbdInteractiveAuthentication no` in a drop-in under `/etc/ssh/sshd_config.d/`, run `sudo sshd -t`, then `sudo systemctl reload ssh`, and test a new login before closing the first session. Fallback if locked out: keyboard + HDMI on the Pi
-  5. Never from the work laptop (Work boundary rule)
+- [x] **SSH key login** (done 2026-12-16): a dedicated homelab key on the admin Mac (`~/.ssh/id_ed25519_homelab`, passphrase in the keychain) and a `Host pihole` entry (`HostName 10.25.1.2` so SSH works even when DNS doesn't, `User`, `IdentityFile`, `IdentitiesOnly yes`)
+  - [x] Accounts checked: `root` locked, no default `pi` account, one admin user; admin password changed
+  - [x] `authorized_keys` cleaned: old keys from another machine removed (Work boundary rule); only the homelab key remains
+  - [ ] **Turn off password SSH:** drop-in `/etc/ssh/sshd_config.d/10-key-only.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`); `sudo sshd -t`; `sudo systemctl reload ssh`; `sudo sshd -T` shows all three as `no`. Keep the first session open. **Test with connection sharing off**, or the test reuses the open session and passes falsely: `ssh -o ControlMaster=no -o ControlPath=none pihole 'echo KEY OK'` works, and `ssh -o ControlMaster=no -o ControlPath=none -o PubkeyAuthentication=no pihole` is refused. Fallback if locked out: keyboard + HDMI on the Pi
+  - Never from the work laptop (Work boundary rule)
 - [ ] **Short-term home for backups (2026-12-16):** one private folder on the Mac (FileVault on) holding the UDR backups, old Terraform state and Pi-hole exports. **Make sure it isn't under `~/Desktop` or `~/Documents`** (iCloud "Desktop & Documents" sync is set up on this Mac) or any other synced folder. Only one copy for now (no Time Machine), so it's a stop-gap until N-24
-- [ ] **Backup 1: Teleporter** (settings, lists, local DNS, clients/groups):
+- [x] **Backup 1: Teleporter** (settings, lists, local DNS, clients/groups) *(UI export done 2026-12-16)*:
   - UI: *Settings → Teleporter → Export* → downloads a `.zip`
   - or SSH: `cd /tmp && pihole-FTL --teleporter` writes the `.zip` in the current directory; copy it off with `scp`
   - Restore: *Settings → Teleporter → Import*, or `pihole-FTL --teleporter <file>.zip`
   - **Treat it as a secret:** it contains `pihole.toml` with the admin password hash. Keep it in the password manager or private, encrypted storage; **never** in this public repo
+- [ ] **Backup 1b: Unbound config.** Pi-hole forwards to a local **Unbound** recursive resolver, and Teleporter does **not** include its config: `ssh pihole 'sudo tar czf - /etc/unbound' > ~/Backups/pihole/unbound-$(date +%Y%m%d).tgz`
 - [ ] **Backup 2: whole SD card image** (the real safety net: OS, Pi-hole, everything). Do it at a quiet time; DNS is down while the Pi is off, so set a temporary public resolver on the Mac first if needed. Shut down → card into the Mac → `diskutil list` → `sudo dd if=/dev/rdiskN of=pihole-YYYYMMDD.img bs=4m` (check `N` twice) → compress → store privately. Check for a **spare SD card** of the same size to restore onto
-- [ ] Read the exact version: `pihole -v` over SSH. Record it
-- [ ] Updates: `pihole -up` (Pi-hole) and `sudo apt update && sudo apt full-upgrade` (OS), **after** a fresh Teleporter export. Run by hand for now; becomes an Ansible play below
+- [x] Exact version (2026-12-16): Pi-hole core v6.6, web v6.6.1, FTL v6.9, **all latest**. Services: Pi-hole FTL + Unbound only. RAM 1 GB (≈660 MB available), disk 25% used. The OS install is several years old and hand-built → rebuild as code (N-25)
+- [ ] Updates: `pihole -up` isn't needed today (already latest). OS: `sudo apt update && sudo apt full-upgrade` **after** the SD image; reboot if `/var/run/reboot-required` exists. Run by hand for now; becomes an Ansible play below
 - [ ] **App password for automation:** *Settings → Web interface / API → App password*. Use it for Ansible/API calls instead of the admin password; store it in the password manager (and SOPS-encrypted once that exists). Rotate it if it leaks
 - [x] **Where the Pi-hole code lives (decided 2026-12-16):** in the private **`home-iac-udr`** repo for now, kept separate from the UDR code: its own `pihole/` folder (Ansible, inventory, vars), with its own Makefile targets. Not this public repo: its records name home devices. The edge node names are generated from this repo's addressing file and pushed by that code
 - [ ] **Rename `home-iac-udr` → `home-iac`** (near future, once `pihole/` exists):
@@ -197,6 +197,10 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 - [ ] **Wired (decided 2026-12-16):** upstairs port 3 "(Work Laptop)" is the work laptop's wired port → Work port profile with `tagged_vlan_mgmt = "block_all"` + storm control (N-01 pattern). It's on the **Home** profile today, so **don't plug the work laptop into it until this is applied**
   - [ ] Upstairs port 2 (the office dock) is **not** work: it's the home admin desk. Leave it on Home until N-21 decides; it must never carry the Work VLAN
 - [ ] VPN (Teleport) clients: confirm they can't reach Work (ties into the Step 12 Teleport review)
+- [ ] **Remove work-laptop trust from the home side** (any evening; no network change):
+  - [ ] Sweep every homelab host (Proxmox nodes, mini PCs, the flight tracker Pi, anything else with SSH) for work-laptop keys in `authorized_keys`; remove them and install the homelab key instead. Pi-hole done 2026-12-16
+  - [ ] Review the keys on the **personal GitHub account**: remove any work-laptop key (auth or signing) and any device key that's no longer needed; if a device needs one repo, give it a deploy key instead
+  - [ ] On the work laptop itself: remove any homelab private keys and `~/.ssh/config` entries pointing at home addresses
 - [ ] 🌐 Move the laptop to the Work SSID; forget the Home SSID on it
 - [ ] **Verify with a personal phone/laptop on the Work SSID** (then forget the network on it):
   - [ ] Internet works; DNS resolves via the public resolvers
@@ -340,6 +344,12 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Later: automate the Pi-hole Teleporter export → `age` → upload (Step 2c "Later")
 - [ ] **N-17 / N-18:** README auth notes; comment the Entertainment WPA2/PMF choice
 - [ ] Pi-hole: hygiene overhaul + **everything as code** (Step 2c "Later"); then move to an **Infra VLAN**
+- [ ] **N-25 · Rebuild Pi-hole on a current OS, as code** (first of the Pi-hole items: N-22 lists, the Infra VLAN move and N-23 HTTPS all land on the new build). Needs Step 2c (backups, SSH, `pihole/` folder)
+  - [ ] **Quiz first:** reuse the current Pi (wipe + reinstall, DNS down during the build) or build on **separate hardware** side by side (recommended: build and test the new one, cut over by moving the IP, keep the old card untouched as instant rollback)? Which hardware (the current board is old and 32-bit only)? 64-bit Raspberry Pi OS Lite if the hardware allows
+  - [ ] Ansible in `pihole/` (private repo): OS baseline (same `base`/`hardening` roles as the edge where they fit), SSH key-only, Pi-hole install pinned to a version, **Unbound** config, `pihole.toml` settings, local DNS records; then restore lists, groups and clients from Teleporter (later from code, N-22)
+  - [ ] Decide on the admin user's `NOPASSWD` sudo rule (today it's convenient but means the SSH key alone gives root): recommended, require a password and let Ansible supply it from a SOPS-encrypted file
+  - [ ] Cut-over test: the household resolves normally (phones, TV, set-top box, consoles); blocked domains still blocked; the Pi-hole dashboard shows queries; rollback = put the old card back / move the IP back
+  - [ ] Once stable for a week: re-image the old card and keep it as the spare
 - [ ] **N-22 · Pi-hole blocklist overhaul (Claude: review, research, propose; you approve).** The current lists were added by hand long ago. Pi-hole is the **whole family's** internet path, so the rule is: **better protection without breaking sites or slowing lookups.** Needs Step 2c first (backups, SSH, app password, `pihole/` in the private repo)
   - [ ] **Review what's there** (read-only, API + Teleporter export): every adlist with its URL, enabled state, domain count, last update, and whether it's still maintained; allow/deny lists and regexes; groups and clients; gravity size; the Pi's RAM and load; query volume, block rate and top blocked/allowed domains over 7–30 days
   - [ ] **Research and compare** current, actively maintained lists in tiers: *security* (malware, phishing, scams, newly registered and threat-intel domains), *ads/tracking* (one well-curated general list rather than many overlapping ones), and *optional extras* (per-device telemetry, e.g. TVs). Note each list's maintainer, update frequency, false-positive reputation, licence and size; drop dead or duplicated lists
