@@ -6,6 +6,12 @@
 
 **Golden rule:** no Pi is powered on *and* plugged into the network until **Step 4's gate** is green.
 
+> ⛔ **Work boundary rule (decided 2026-12-16):** the employer-managed work laptop lives on the **Work Isolated** network/Wi-Fi only (Step 4b).
+> No traffic in either direction between it and Home, the homelab, the edge, Pi-hole or the UDR UI: **not even for testing**. It gets internet only.
+> Never: a temporary allow rule; moving the laptop onto Home/Wi-Fi "just for a minute"; RDP/SSH/kubectl/Terraform/Ansible from it into the homelab, or into it from home;
+> homelab credentials, SSH keys, kubeconfigs or the age key on it; work credentials or repos on homelab machines. Prove isolation with a **personal** device, not the work laptop.
+> If a step seems to need crossing the line, stop: it's a design problem, not an exception.
+
 ---
 
 ## Step 0 — Prep & decisions (today, ~30 min)
@@ -103,7 +109,7 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 - [x] Repo settings (free): squash merge only, delete branch on merge, Dependabot alerts (2026-12-15) + version updates for `terraform` and Actions (PR #2)
 - [x] Not available free on private repos (accepted): rulesets/branch protection, required signatures/checks, secret scanning + push protection, CodeQL
 - [x] Decided 2026-12-15: stay on **GitHub Free** (client-side discipline). Making it public is ruled out: it is a map of the home network
-- [ ] `CLAUDE.md` linking this repo and `rpi-edge-cluster`
+- [ ] `CLAUDE.md` linking this repo and `rpi-edge-cluster`; include the **Work boundary rule** (top of this checklist) so every session flags a crossing
 
 **Gate:** drift log filled in; every drift item marked *adopt into code* or *revert*.
 
@@ -126,8 +132,11 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 
 Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 
-- [ ] **PR 1 (N-01, N-05):** upstairs port 7 profile → `forward = "native"`, `tagged_vlan_mgmt = "block_all"`, storm control on; renamed "RPi Edge — Edimax uplink". Port security **not yet** (MACs unknown until Step 6). Downstairs port 1 → `Disabled` profile (unused; re-enable with a real profile if ever needed)
-  - [ ] Verify in portal: port 7 shows native 90, tagged = Block All
+- [x] **PR 1 (N-01, N-05):** upstairs port 7 profile → `forward = "native"`, `tagged_vlan_mgmt = "block_all"`, storm control on. Port security **not yet** (MACs unknown until Step 6). *(Applied 2026-12-16, `home-iac-udr` #3 + #4; re-plan clean)*
+  - [x] Verify (API): port 7 profile is native VLAN 90, tagged = Block All, storm control 1000 pps broadcast/multicast
+  - [ ] ~~Downstairs port 1 → `Disabled` profile~~ **Didn't work:** UniFi Network 11 stored a `forward = "disabled"` profile as **allow all** (every VLAN, Default native). No port used it; deleted in #4. Port 1 stays on the locked-down RPi profile (VLAN 90 only, link down) for now
+  - [ ] **N-05 follow-up:** find how 11.x disables a port (likely a setting on the port itself, not a profile); test on downstairs port 1, check via the API that it carries nothing, then codify. Also check the provider can express it
+  - [ ] Rename upstairs port 7 → "RPi Edge — Edimax uplink" in the portal (optional; the provider doesn't push port names)
 - [ ] **PR 3 (N-02):** RPi zone → Gateway: allow DHCP (UDP 67–68) and ICMP, block everything else
 - [ ] **PR 4 (N-03, N-04):** Pi-hole address group; RPi → Internal DNS scoped to **Pi-hole IP only**; drop RPi → Internal 80/443; drop Internal → RPi 80/443 (N-06f)
   - [ ] Codify whatever Step 2 found for Guests / IoT / Entertainment DNS
@@ -137,6 +146,32 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 - [ ] Commit the drift-log outcomes
 
 **Gate:** `terraform plan` clean (no diff); port 7 locked to VLAN 90 untagged only; RPi → Gateway blocked except DHCP/ICMP. ✅ **Pis may now be powered on.**
+
+### 4b. Work Isolated network + Wi-Fi (N-08) — 🌐 1 evening, **not** an edge gate; any evening after PR 1
+
+The Work VLAN (15) already exists, but it sits in the **Internal** zone (Internal → Internal is Allow All), hands out **Pi-hole** for DNS and has **no SSID**; its wired port profile is on no port.
+Target: the work laptop reaches the internet and nothing else, and nothing at home reaches it. See the **Work boundary rule** at the top.
+
+- [ ] Where is the work laptop today (which SSID / VLAN)? Check the UDR client list (read-only) before changing anything
+- [ ] **PR W1 — zone:** new custom zone **Work Isolated** holding only the Work VLAN; remove Work from Internal and from every existing policy's `network_ids`
+  - [ ] Work → External (internet): **Allow**
+  - [ ] Work → Gateway: **Block**, except DHCP (UDP 67–68); this also blocks the UDR admin UI and SSH from Work
+  - [ ] Work → Internal, HomeLab, RPi edge, Untrusted, Entertainment, VPN: **Block All**
+  - [ ] Every other zone (Internal, HomeLab, RPi edge, Untrusted, Entertainment, VPN) → Work: **Block All** (no RDP, SSH, SMB, ping into the laptop). Set each one **explicitly** in Terraform; don't rely on the controller's defaults
+  - [ ] Intra-zone Work → Work: Block All (another Work device can't reach the laptop at L3; Wi-Fi client isolation covers L2)
+- [ ] **PR W2 — network:** Work VLAN DHCP DNS → **public resolvers**, not Pi-hole (Pi-hole is on the home side; the laptop's own VPN/DNS takes over when connected); mDNS reflector **excludes** Work; IPv6 stays off; no Pi-hole/local `domain_name`
+- [ ] **PR W3 — Wi-Fi:** a dedicated **Work SSID** (name and passphrase in the private repo's tfvars only) on the Work VLAN: WPA3 (or WPA2/WPA3 transition if the laptop needs it), PMF required, **client device isolation on**
+- [ ] **Wired (decided 2026-12-16):** upstairs port 3 "(Work Laptop)" is the work laptop's wired port → Work port profile with `tagged_vlan_mgmt = "block_all"` + storm control (N-01 pattern). It's on the **Home** profile today, so **don't plug the work laptop into it until this is applied**
+  - [ ] Upstairs port 2 (the office dock) is **not** work: it's the home admin desk. Leave it on Home until N-21 decides; it must never carry the Work VLAN
+- [ ] VPN (Teleport) clients: confirm they can't reach Work (ties into the Step 12 Teleport review)
+- [ ] 🌐 Move the laptop to the Work SSID; forget the Home SSID on it
+- [ ] **Verify with a personal phone/laptop on the Work SSID** (then forget the network on it):
+  - [ ] Internet works; DNS resolves via the public resolvers
+  - [ ] Can't reach: Pi-hole, the UDR UI/SSH, a Home device, a HomeLab host, the edge VIP
+  - [ ] From a Home device: can't ping/RDP/SSH the Work device's IP
+- [ ] `terraform plan` clean after each PR
+
+**Gate:** Work traffic leaves only for the internet; nothing at home can open a connection to it.
 
 ---
 
@@ -230,7 +265,7 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 
 - [ ] 🌐 **PR 2 (N-01, everywhere):** `tagged_vlan_mgmt = "block_all"` on every other access-port profile (HomeLab pve4–6, Entertainment, Home, IoT), port by port at a quiet time
 - [ ] **N-07:** import the Default network + UDR port overrides into Terraform; fix the "Not Used" comment
-- [ ] **N-08:** Work VLAN into its own zone (Internet + DNS only)
+- [x] ~~**N-08:** Work VLAN into its own zone~~ → moved forward to **Step 4b** (Work Isolated network + Wi-Fi), 2026-12-16
 - [ ] **N-12: give the UDR a trusted SSL cert, then turn TLS verification back on.** *When:* only once the infra exists. Prerequisites: step-ca running (not yet scheduled in this plan), the Step 3 domain decided, and a DNS name for the UDR (e.g. `udr.lab.<your-domain>`) in Pi-hole.
   - [ ] Issue the UDR a cert from step-ca, with SANs for its DNS name and its management IP
   - [ ] Install it on the UDR (UniFi OS; Terraform does not manage this), and document the method in `home-iac-udr`'s README
@@ -251,6 +286,30 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
   - [ ] Goal: Default carries nothing but UniFi device management
 - [ ] VPN (Teleport) access review: which zones and ports clients can reach
 - [ ] HomeLab zone: mirror the N-03 scoping (DNS → Pi-hole IP only)
+
+### N-21 · Admin desk network (home office dock) — decide before Step 12 PR 5 (N-06)
+
+The home office dock (upstairs port 2) is the **driving seat** for all homelab, network and edge work: the personal Mac docks there (wired + 3 monitors). It needs cross-cutting reach into the lab, **except Work**. It sits on the Home VLAN today, which means either all of Home gets that reach or none of it does. The Infra VLAN doesn't feel right (Infra = servers, not a client desk).
+
+- [ ] **Quiz (Claude to walk through these):**
+  - [ ] Reach the **edge** (SSH, kubectl 6443, Grafana)? *(expected: yes)*
+  - [ ] Reach **Proxmox / mini PCs / HomeLab** (8006, SSH, 443)? *(expected: yes)*
+  - [ ] Reach **NetBox, Pi-hole admin, the UDR UI**? *(expected: yes)*
+  - [ ] Reach **Work**? *(never: Work boundary rule)*
+  - [ ] Does any **other Home device** (phones, family laptops, TV) need lab access (e.g. media, dashboards)? If not, Home can lose lab reach entirely
+  - [ ] When the Mac is **on Wi-Fi** (sofa, travel), does it need the same reach? Wired-only admin, or Teleport/VPN as the remote path?
+  - [ ] Does anything need to connect **into** the desk (Prometheus scraping, Ansible callbacks, file shares), or is it outbound-only?
+  - [ ] Any other admin devices (iPad, second machine)? Just the one Mac → per-device controls are practical
+  - [ ] Lock the dock port to the Mac's dock MAC (port security)? Is the dock shared with anything else?
+- [ ] **Options to pick from:**
+  - **A. Stay on Home, open Home → lab:** simplest; every Home device gets admin reach. Weakest
+  - **B. Stay on Home, scope to the desk:** DHCP reservation for the dock's NIC + an "admin desk" IP group; only that IP is allowed into HomeLab/edge/Infra admin ports. Cheap; relies on IP (spoofable from Home)
+  - **C. Dedicated Admin VLAN + zone** (e.g. "Admin"), on the dock port only: allow → HomeLab, edge, Infra/mgmt, internet; block → Work; Home has no lab reach. Cleanest boundary; Wi-Fi Mac stays on Home (no admin), with Teleport as the remote path
+  - **D. Jump host:** desk stays on Home; admin goes through a bastion or Teleport in the lab. Strong audit; adds a hop to every action
+  - *(Not Infra: that's for servers like Pi-hole and NetBox)*
+- [ ] Record the decision in `PREREQUISITES-network.md` (N-21) and fold it into the N-06 rules (whose "admin source = Home" may become "admin source = desk")
+
+---
 
 ## Backlog (only when needed)
 

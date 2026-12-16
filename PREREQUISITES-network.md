@@ -53,6 +53,7 @@ Guests, IoT and Entertainment hand out Pi-hole as DNS via DHCP, but their zones 
 **N-05 · Two switch ports are live on VLAN 90**
 Downstairs port 1 ("RPi Cluster") and upstairs port 7 ("Cluster + RPi-4"). The edge will only use upstairs port 7. An unused, enabled port on the cluster VLAN is an open door.
 → Fix: downstairs port 1 → a "Disabled" port profile (`forward = "disabled"`). Rename upstairs port 7 → "Port 7 - (RPi Edge — Edimax uplink)". **Q: what was "RPi-4" on port 7 — a sixth Pi?**
+→ **2026-12-16:** UniFi Network 11 stores a `forward = "disabled"` profile as **allow all**, so that profile was deleted unused. Port 1 stays on the now locked-down RPi profile (VLAN 90 only, link down) until the 11.x way to disable a port is tested (CHECKLIST Step 4).
 
 ### P2 — needed by the edge design
 
@@ -73,7 +74,7 @@ Downstairs port 1 ("RPi Cluster") and upstairs port 7 ("Cluster + RPi-4"). The e
 
 **N-08 · Internal zone is flat (Home + Work + Default, possibly VPN) [verify]**
 Built-in Internal → Internal is Allow All, so the **Work** VLAN (employer-managed laptops) can reach Home devices and Pi-hole's admin UI. Not an edge blocker, but it shapes where admin access *to* the edge comes from: rule N-06b should source **Home only**, never Work.
-→ Later: move Work into its own zone (Internet + DNS only).
+→ **Decided 2026-12-16:** a **Work Isolated** zone + dedicated Work SSID, internet only, blocked both ways from every other zone, public DNS (not Pi-hole). Scheduled as CHECKLIST Step 4b; see the *Work boundary rule* at the top of the checklist. The work laptop's wired port is upstairs port 3 (Work profile); the admin desk dock (upstairs port 2) is **not** Work: see N-21 in the checklist.
 
 **N-09 · DNS naming and mDNS: decide before flashing**
 Naming gets baked into hostnames, cloud-init (`fqdn:`), k3s TLS SANs and step-ca certificates, so it's expensive to change later.
