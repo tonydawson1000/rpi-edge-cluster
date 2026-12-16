@@ -111,6 +111,33 @@ Mirror the `idp-rosa` setup as far as the free tier allows; enforcement is mostl
 - [x] Decided 2026-12-15: stay on **GitHub Free** (client-side discipline). Making it public is ruled out: it is a map of the home network
 - [ ] `CLAUDE.md` linking this repo and `rpi-edge-cluster`; include the **Work boundary rule** (top of this checklist) so every session flags a crossing
 
+### 2c. Pi-hole safety net (⏱ ~45 min; before Step 4 PR 4, which touches DNS)
+
+Pi-hole is the household resolver and is entirely hand-made today: web UI only, **no backup**. Checked 2026-12-16 (unauthenticated API probe): it runs **Pi-hole v6** (config in `/etc/pihole/pihole.toml`, REST API at `/api`); the exact version needs a login. Goal: **everything as code**. This step only makes it safe and reachable by automation; nothing about how it behaves changes.
+
+- [ ] **SSH key login** (yes, it makes sense: Ansible needs it, and it replaces password SSH):
+  1. On the Mac: use your existing ed25519 key (or `ssh-keygen -t ed25519 -C "admin-desk"`)
+  2. `ssh-copy-id -i ~/.ssh/id_ed25519.pub <user>@10.25.1.2`, then check `ssh <user>@10.25.1.2` logs in **without** a password prompt
+  3. Add a `Host pihole` entry to `~/.ssh/config` (HostName, User, IdentityFile)
+  4. Only once step 2 works, in **a second session** (keep the first open): set `PasswordAuthentication no` and `KbdInteractiveAuthentication no` in a drop-in under `/etc/ssh/sshd_config.d/`, run `sudo sshd -t`, then `sudo systemctl reload ssh`, and test a new login before closing the first session. Fallback if locked out: keyboard + HDMI on the Pi
+  5. Never from the work laptop (Work boundary rule)
+- [ ] **Backup 1: Teleporter** (settings, lists, local DNS, clients/groups):
+  - UI: *Settings → Teleporter → Export* → downloads a `.zip`
+  - or SSH: `cd /tmp && pihole-FTL --teleporter` writes the `.zip` in the current directory; copy it off with `scp`
+  - Restore: *Settings → Teleporter → Import*, or `pihole-FTL --teleporter <file>.zip`
+  - **Treat it as a secret:** it contains `pihole.toml` with the admin password hash. Keep it in the password manager or private, encrypted storage; **never** in this public repo
+- [ ] **Backup 2: whole SD card image** (the real safety net: OS, Pi-hole, everything). Do it at a quiet time; DNS is down while the Pi is off, so set a temporary public resolver on the Mac first if needed. Shut down → card into the Mac → `diskutil list` → `sudo dd if=/dev/rdiskN of=pihole-YYYYMMDD.img bs=4m` (check `N` twice) → compress → store privately. Check for a **spare SD card** of the same size to restore onto
+- [ ] Read the exact version: `pihole -v` over SSH. Record it
+- [ ] Updates: `pihole -up` (Pi-hole) and `sudo apt update && sudo apt full-upgrade` (OS), **after** a fresh Teleporter export. Run by hand for now; becomes an Ansible play below
+- [ ] **App password for automation:** *Settings → Web interface / API → App password*. Use it for Ansible/API calls instead of the admin password; store it in the password manager (and SOPS-encrypted once that exists). Rotate it if it leaks
+- [ ] **Decide where the Pi-hole code lives:** it's household infrastructure, not the edge, and its records name home devices, so **not** this public repo. Options: a new private `home-iac-pihole` repo, or widen `home-iac-udr` into one private `home-iac` repo (UDR + Pi-hole). The edge node names are generated from this repo's addressing file and pushed by that code
+
+**Gate:** two backups exist off the Pi (Teleporter + SD image); SSH by key works and password SSH is off; version recorded.
+
+#### Later: Pi-hole as code (Step 7b for the edge names, Step 12 for the rest)
+
+Ansible over SSH + the v6 API, from the private repo: `pihole.toml` settings (upstreams, conditional forwarding, `dns.hosts`, `dns.cnameRecords`), adlists, groups and clients, the update play (`pihole -up` + OS), and a **scheduled Teleporter export** copied off the Pi. After that, no more changes in the web UI: the UI is for looking, not changing.
+
 **Gate:** drift log filled in; every drift item marked *adopt into code* or *revert*.
 
 ---
@@ -221,10 +248,10 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ### 7b. Node names in Pi-hole, as code + tidy the hand-made records (30–60 min)
 
-- [ ] **Quiz first:** Pi-hole version (v5 `custom.list` vs v6 `pihole.toml` / REST API)? How is it managed today (web UI only)? Is there a backup (Teleporter export)?
-- [ ] Take a **Teleporter backup** of Pi-hole before changing anything
+- [x] Quiz answered 2026-12-16: **v6**; managed in the web UI only (SSH works); **no backup** → Step 2c first
+- [ ] Take a **fresh Teleporter export** (Step 2c) before changing anything
 - [ ] **Export and review every hand-made record** (A/AAAA "Local DNS" and CNAMEs). For each: keep (move into code), update, or delete. Watch for old names for these Pis, the old `homelab.local` names (N-09: never `.local`) and IPs that no longer exist
-- [ ] **Records as code:** A + PTR records for `edge-cp1`, `edge-w1–w3` and the VIP, generated from the addressing file and pushed by **Ansible** (works for v5 and v6; v6 can use its API). Hand edits in the Pi-hole UI stop here
+- [ ] **Records as code:** A + PTR records for `edge-cp1`, `edge-w1–w3` and the VIP, generated from the addressing file and pushed by **Ansible** (v6: `dns.hosts` in `pihole.toml` via `pihole-FTL --config`, or the API with the app password), from the private Pi-hole repo (Step 2c). Hand edits in the Pi-hole UI stop here
 - [ ] Verify from Home: `edge-cp1.edge.lab.<your-domain>` resolves, and reverse lookup of `10.25.90.11` returns the name
 - [ ] The full Pi-hole hygiene overhaul stays in Step 12; this step only covers the edge names and the clean-up of old records
 
@@ -296,7 +323,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Check what happens to the state if the MSDN subscription lapses (credits end, or the benefit ends with the job)
   - [ ] *Do it sooner* if Terraform runs from a second machine, or CI ever runs `plan`
 - [ ] **N-17 / N-18:** README auth notes; comment the Entertainment WPA2/PMF choice
-- [ ] Pi-hole: hygiene overhaul + local records as code; then move to an **Infra VLAN**
+- [ ] Pi-hole: hygiene overhaul + **everything as code** (Step 2c "Later"); then move to an **Infra VLAN**
   - [ ] On Default today (API, 2026-12-15): Pi-hole (UDR port 1) and the Philips Hue Bridge (UDR port 2), both wired with fixed IPs; plus the Entertainment SSID's Wi-Fi clients (5 devices: set-top box, console, TV and two unidentified), which leave once that SSID is back on Entertainment
   - [ ] Infra VLAN candidates: Pi-hole, and later the edge DNS/NTP VIP's upstreams, step-ca, NetBox. **Not** the Hue Bridge: it is an IoT device and belongs on IoT (Home phones reach it through the mDNS reflector)
   - [ ] Goal: Default carries nothing but UniFi device management
