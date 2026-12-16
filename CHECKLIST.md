@@ -130,7 +130,11 @@ Pi-hole is the household resolver and is entirely hand-made today: web UI only, 
 - [ ] Read the exact version: `pihole -v` over SSH. Record it
 - [ ] Updates: `pihole -up` (Pi-hole) and `sudo apt update && sudo apt full-upgrade` (OS), **after** a fresh Teleporter export. Run by hand for now; becomes an Ansible play below
 - [ ] **App password for automation:** *Settings → Web interface / API → App password*. Use it for Ansible/API calls instead of the admin password; store it in the password manager (and SOPS-encrypted once that exists). Rotate it if it leaks
-- [ ] **Decide where the Pi-hole code lives:** it's household infrastructure, not the edge, and its records name home devices, so **not** this public repo. Options: a new private `home-iac-pihole` repo, or widen `home-iac-udr` into one private `home-iac` repo (UDR + Pi-hole). The edge node names are generated from this repo's addressing file and pushed by that code
+- [x] **Where the Pi-hole code lives (decided 2026-12-16):** in the private **`home-iac-udr`** repo for now, kept separate from the UDR code: its own `pihole/` folder (Ansible, inventory, vars), with its own Makefile targets. Not this public repo: its records name home devices. The edge node names are generated from this repo's addressing file and pushed by that code
+- [ ] **Rename `home-iac-udr` → `home-iac`** (near future, once `pihole/` exists):
+  - [ ] Optionally move the UDR Terraform into `udr/` first (local state moves with it: `terraform init` in the new folder, then `plan` must show no changes)
+  - [ ] Rename on GitHub (old URLs redirect, but don't rely on that), then `git remote set-url origin git@github.com:<owner>/home-iac.git` and rename the local folder
+  - [ ] Update the references: this repo's docs, `CLAUDE.md`, the PR template and CONTRIBUTING, Dependabot `directory` paths, CI working directories, and the pre-commit commit scopes (add `pihole`)
 
 **Gate:** two backups exist off the Pi (Teleporter + SD image); SSH by key works and password SSH is off; version recorded.
 
@@ -324,6 +328,16 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] *Do it sooner* if Terraform runs from a second machine, or CI ever runs `plan`
 - [ ] **N-17 / N-18:** README auth notes; comment the Entertainment WPA2/PMF choice
 - [ ] Pi-hole: hygiene overhaul + **everything as code** (Step 2c "Later"); then move to an **Infra VLAN**
+- [ ] **N-22 · Pi-hole blocklist overhaul (Claude: review, research, propose; you approve).** The current lists were added by hand long ago. Pi-hole is the **whole family's** internet path, so the rule is: **better protection without breaking sites or slowing lookups.** Needs Step 2c first (backups, SSH, app password, `pihole/` in the private repo)
+  - [ ] **Review what's there** (read-only, API + Teleporter export): every adlist with its URL, enabled state, domain count, last update, and whether it's still maintained; allow/deny lists and regexes; groups and clients; gravity size; the Pi's RAM and load; query volume, block rate and top blocked/allowed domains over 7–30 days
+  - [ ] **Research and compare** current, actively maintained lists in tiers: *security* (malware, phishing, scams, newly registered and threat-intel domains), *ads/tracking* (one well-curated general list rather than many overlapping ones), and *optional extras* (per-device telemetry, e.g. TVs). Note each list's maintainer, update frequency, false-positive reputation, licence and size; drop dead or duplicated lists
+  - [ ] **Know the family's must-work services first:** streaming, the TV set-top box, consoles and game stores, banking and payments, school and work-from-home tools (the work laptop isn't on Pi-hole once Step 4b is done), Apple/Microsoft/Android updates, smart-home apps, shopping and deal links (affiliate redirects are a common false positive). Pre-allowlist the known breakers
+  - [ ] **Propose** a target set with reasons, the expected gravity size and the risk for each change. **You approve before anything changes**
+  - [ ] **Roll out in stages, using v6 groups:** new lists apply to a **test group** (the admin desk Mac first, then a volunteer device) for about a week; check the query log for new blocks of real sites; only then move them to the Default group. Security lists before ad lists
+  - [ ] **Escape hatch for the family:** a known way to report "a site's broken" (time + device + site), a quick temporary disable, and a documented allowlist fix that goes through the repo
+  - [ ] **Performance check:** response times before and after (`dig` timing from Home, Pi-hole's own stats), gravity update time, Pi memory headroom
+  - [ ] **As code:** lists, groups, allow/deny entries and regexes in `pihole/` (private repo), applied by Ansible + the v6 API; a scheduled gravity update; a Teleporter export before every change
+  - [ ] Review again every 6–12 months (lists die or change owners)
   - [ ] On Default today (API, 2026-12-15): Pi-hole (UDR port 1) and the Philips Hue Bridge (UDR port 2), both wired with fixed IPs; plus the Entertainment SSID's Wi-Fi clients (5 devices: set-top box, console, TV and two unidentified), which leave once that SSID is back on Entertainment
   - [ ] Infra VLAN candidates: Pi-hole, and later the edge DNS/NTP VIP's upstreams, step-ca, NetBox. **Not** the Hue Bridge: it is an IoT device and belongs on IoT (Home phones reach it through the mDNS reflector)
   - [ ] Goal: Default carries nothing but UniFi device management
