@@ -131,7 +131,7 @@ Pi-hole is the household resolver and is entirely hand-made today: web UI only, 
   1. Mac keeps working: `networksetup -setdnsservers "<service>" 1.1.1.1 9.9.9.9` (`networksetup -listallnetworkservices` lists the names)
   2. `ssh pihole 'sudo poweroff'`; wait until the green activity LED stops (the red power LED stays on); unplug the power; remove the card
   3. Card into the Mac. If macOS says the disk isn't readable, click **Ignore** (never *Initialize*)
-  4. `diskutil list external physical` → the disk the size of the card with a FAT boot and a Linux partition. **Check `N` twice**
+  4. `diskutil list physical` → the disk the size of the card with a FAT `boot` and a Linux partition. The MacBook's **built-in SD slot shows as *internal*** (not external): confirm with `diskutil info /dev/diskN` → "Built In SDXC Reader", "Removable". `disk0` is the Mac's own drive: never that. **Check `N` twice**
   5. `diskutil unmountDisk /dev/diskN` → `sudo dd if=/dev/rdiskN of=<backup folder>/pihole-$(date +%Y%m%d).img bs=4m status=progress` (`Ctrl+T` shows progress if `status=` isn't supported)
   6. Sanity check: the `.img` is the card's size; `hdiutil attach -readonly -nomount <file>.img` lists the two partitions; `hdiutil detach /dev/diskM`
   7. `diskutil eject /dev/diskN` → card back in the Pi → power on → wait 1–2 min
