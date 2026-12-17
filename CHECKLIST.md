@@ -356,6 +356,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Ansible in `pihole/` (private repo): OS baseline (same `base`/`hardening` roles as the edge where they fit), SSH key-only, Pi-hole install pinned to a version, **Unbound** config, `pihole.toml` settings, local DNS records; then restore lists, groups and clients from Teleporter (later from code, N-22)
   - [ ] Decide on the admin user's `NOPASSWD` sudo rule (today it's convenient but means the SSH key alone gives root): recommended, require a password and let Ansible supply it from a SOPS-encrypted file
   - [ ] Cut-over test: the household resolves normally (phones, TV, set-top box, consoles); blocked domains still blocked; the Pi-hole dashboard shows queries; rollback = put the old card back / move the IP back
+  - [ ] **Hostname:** give the new build a role name, not a history name (the current one dates from when this Pi was a flight receiver). `pihole`, or `dns1` if a second resolver (`dns2`) may follow. Role names are fine on the LAN (DHCP already tells every client which IP is the DNS server); avoid owner names, locations, models or versions. Its certificate comes from the private step-ca (N-23), so the name never appears in public Certificate Transparency logs. Update the UDR client name, Pi-hole's own local record, NetBox and `~/.ssh/config`
   - [ ] Once stable for a week: re-image the old card and keep it as the spare
 - [ ] **N-22 · Pi-hole blocklist overhaul (Claude: review, research, propose; you approve).** The current lists were added by hand long ago. Pi-hole is the **whole family's** internet path, so the rule is: **better protection without breaking sites or slowing lookups.** Needs Step 2c first (backups, SSH, app password, `pihole/` in the private repo)
   - [ ] **Review what's there** (read-only, API + Teleporter export): every adlist with its URL, enabled state, domain count, last update, and whether it's still maintained; allow/deny lists and regexes; groups and clients; gravity size; the Pi's RAM and load; query volume, block rate and top blocked/allowed domains over 7–30 days
@@ -397,8 +398,22 @@ The home office dock (upstairs port 2) is the **driving seat** for all homelab, 
 
 ---
 
+- [ ] **N-26 · Flight feeder (ADS-B receiver) check-up.** A separate Pi on the **IoT** VLAN (`10.25.99.5`, UDR fixed IP, Pi-hole record `flight`), feeding FlightAware, and the feed is live. Its web UI (port 8754) can't be reached from Home: Internal → Untrusted is the built-in **Block All** (checked 2026-12-17), so that's by design, not a fault
+  - [ ] **Identify it:** a FlightAware-supplied **FlightFeeder** (their hardware and image, updated by them; port 8754 is its status page) or a self-built **PiAware** (your SD card, your job to patch)? The site page on flightaware.com (logged in) says which. Its MAC prefix only narrows it to Pi 1, 2, 3 or 3B+
+  - [ ] **If PiAware:** Pi model + OS version (`cat /proc/device-tree/model`, `/etc/os-release`), SSH key-only with the homelab key, updates, an SD image backup; then manage it with the same Ansible baseline as Pi-hole. **If FlightFeeder:** leave the OS alone; just keep it isolated and updated by FlightAware
+  - [ ] **Access to the UI:** a narrow allow from the admin desk only (N-21) → `10.25.99.5` TCP 8754 (and 8080/80 for maps if PiAware), not Home → IoT in general
+  - [ ] Its outbound needs (FlightAware and MLAT ports) are allowed; nothing on IoT can reach it except what it needs
+  - [ ] **Inventory:** NetBox device + IP + cable/port (upstairs port 1); the Pi-hole record moves into code (Step 7b / N-25)
+- [ ] **Pi hardware swap?** Don't swap the flight feeder and Pi-hole boards: if the feeder is a FlightFeeder it's FlightAware's kit; either way N-25 rebuilds Pi-hole on separate, newer hardware, so the old Pi-hole board becomes a spare
+
 ## Backlog (only when needed)
 
+- [ ] **Flight feeder projects** (after N-26; data stays on the IoT/edge side):
+  - [ ] Metrics into the edge's Grafana (Step 11): messages/sec, aircraft seen, max range, receiver gain; needs a narrow edge → feeder rule
+  - [ ] Alerts via ntfy: emergency squawks (7500/7600/7700), military or unusual aircraft, a watch-list of registrations, very low aircraft overhead
+  - [ ] A "what's overhead" display: LED matrix or e-ink, a good Pico project for the spare RPi-4
+  - [ ] Range/coverage plot and a better antenna or position (gain vs. range)
+  - [ ] Feed other community aggregators too (only if it's a PiAware; check the FlightAware terms either way)
 - [ ] **RPi-4 + Pico:** give the spare Pi (it powers the Pico: advent calendar, mini projects) a home: its own port, the IoT or a "projects" VLAN, never the edge VLAN 90; when a project needs it
 - [ ] **NetBox:** check whether it already runs as a VM on Proxmox; if not, build it (Step 5 YAML loads into it then)
 - [ ] Pi 4 heatsink (if `EdgeHot` fires) · USB SSD for cp1 (needs its own 3 A PSU) · edge as PXE server for bare-metal OKD on the HP minis · register `kedge` in Backstage
