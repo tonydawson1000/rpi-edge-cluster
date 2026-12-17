@@ -194,7 +194,7 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 - [x] **N-11:** policies reference `unifi_firewall_zone.<x>.id`, not data lookups (so a factory-reset apply works first time) *(2026-12-17, `home-iac-udr` #11; plan: no changes. Only the built-in Internal and Gateway zones are still looked up)*
 - [x] Commit the drift-log outcomes *(2026-12-17, PREREQUISITES §3 drift log)*
 
-**Gate:** `terraform plan` clean (no diff); port 7 locked to VLAN 90 untagged only; RPi → Gateway blocked except DHCP/ICMP. ✅ **Pis may now be powered on.**
+**Gate:** `terraform plan` clean (no diff); port 7 locked to VLAN 90 untagged only; RPi → Gateway blocked except DHCP/ICMP. ✅ **Pis may now be powered on.** **Met 2026-12-17** (re-plan clean after #11; port 7 and RPi → Gateway verified via the API)
 
 ### 4b. Work Isolated network + Wi-Fi (N-08) — 🌐 1 evening, **not** an edge gate; any evening after PR 1
 
