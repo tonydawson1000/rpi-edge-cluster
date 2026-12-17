@@ -24,7 +24,8 @@
 #   scripts/sd-wipe-verify.sh [--check] <diskN> <node>
 #   scripts/sd-wipe-verify.sh disk4 edge-cp1
 #   scripts/sd-wipe-verify.sh --check disk4 edge-cp1    # run every check, ask nothing, change nothing
-#   <node>: edge-cp1, edge-w1 .. edge-w9, or spare / spare1 .. spare9 (hot-spare cards)
+#   <node>: edge-cp1, edge-w1 .. edge-w9, spare / spare1 .. spare9 (hot-spare cards),
+#           or maker-pi4 (the spare Pi 4 for Pico projects, rpi-pico-maker-lab; never on VLAN 90)
 #
 # Output: evidence/sd-<node>-<timestamp>.log (no secrets: disk name, size, bus, f3 results). Commit it.
 # Exit: 0 = PASS · 1 = FAIL, bin the card · 2 = refused or aborted (the card was not touched unless it says so)
@@ -80,7 +81,7 @@ DISK="$1"
 NODE="$2"
 
 [[ "$DISK" =~ ^disk[0-9]+$ ]] || refuse "'$DISK' is not a whole-disk ID. Use the form disk4 (not disk4s1 or /dev/disk4)."
-[[ "$NODE" =~ ^(edge-(cp1|w[1-9])|spare[1-9]?)$ ]] || refuse "'$NODE' is not a node name (edge-cp1, edge-w1..edge-w9, spare, spare1..spare9)."
+[[ "$NODE" =~ ^(edge-(cp1|w[1-9])|spare[1-9]?|maker-pi4)$ ]] || refuse "'$NODE' is not a node name (edge-cp1, edge-w1..edge-w9, spare, spare1..spare9, maker-pi4)."
 
 # ---- Environment ------------------------------------------------------------
 [[ "$(uname -s)" == "Darwin" ]] || refuse "macOS only. On Linux use README §8.4."
