@@ -141,7 +141,12 @@ Pi-hole is the household resolver and is entirely hand-made today: web UI only, 
 - [ ] Find a **spare SD card** at least as big as the Pi-hole's card, to restore the image onto
 - [x] Exact version (2026-12-16): Pi-hole core v6.6, web v6.6.1, FTL v6.9, **all latest**. Services: Pi-hole FTL + Unbound only. RAM 1 GB (≈660 MB available), disk 25% used. The OS install is several years old and hand-built → rebuild as code (N-25)
 - [x] Updates *(done 2026-12-17: `full-upgrade` applied, no reboot needed)*: `pihole -up` isn't needed today (already latest). OS: `sudo apt update && sudo apt full-upgrade` **after** the SD image; reboot if `/var/run/reboot-required` exists. Run by hand for now; becomes an Ansible play below
-- [x] **App password for automation** *(done 2026-12-17: in the Mac's Keychain as `pihole-app-password` and the password manager; API login tested)*: *Settings → Web interface / API → App password*. Use it for Ansible/API calls instead of the admin password; store it in the password manager (and SOPS-encrypted once that exists). Rotate it if it leaks
+- [x] **App password for automation** *(done 2026-12-17: in the Mac's login Keychain as `pihole-app-password` (this Mac only; copy it into Bitwarden below); API login tested)*: *Settings → Web interface / API → App password*. Use it for Ansible/API calls instead of the admin password; store it in the password manager (and SOPS-encrypted once that exists). Rotate it if it leaks
+- [ ] **Password manager: Bitwarden** (chosen 2026-12-17, free plan; the Passwords app only takes website logins). Needed before Step 5 (the `age` private key) and N-24:
+  - [ ] Account with a long master passphrase you can remember, plus **two-step login** with an authenticator app (not SMS). Write the **recovery code** on paper and keep it at home, not on the Mac
+  - [ ] Install the Mac app or browser extension and the phone app
+  - [ ] Move in: the Pi-hole admin password, the Pi-hole app password (a Login item with no website, or a Secure note), the UDR admin login and API key. Later: the `age` private keys (Step 5, N-24) as Secure notes
+  - [ ] Personal and home only: nothing from the work laptop or work accounts goes in (Work boundary rule)
 - [x] **Where the Pi-hole code lives (decided 2026-12-16):** in the private **`home-iac-udr`** repo for now, kept separate from the UDR code: its own `pihole/` folder (Ansible, inventory, vars), with its own Makefile targets. Not this public repo: its records name home devices. The edge node names are generated from this repo's addressing file and pushed by that code
 - [ ] **Rename `home-iac-udr` → `home-iac`** (near future, once `pihole/` exists):
   - [ ] Optionally move the UDR Terraform into `udr/` first (local state moves with it: `terraform init` in the new folder, then `plan` must show no changes)
@@ -229,7 +234,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 - [ ] Record the VLAN 90 plan (PREREQUISITES §6) in **one addressing file** in git: `edge-cp1` `.11`, `edge-w1–w3` `.21–.23`, DNS/NTP VIP `.53`, LB pool `.240–.254`, k3s API VIP `.10` reserved
 - [ ] Names: `edge-cp1.edge.lab.<your-domain>` etc. (Step 3), rendered from the same file
 - [ ] Run the NetBox playbook (if NetBox exists); otherwise commit the YAML and move on
-- [ ] Generate an `age` key for SOPS; back up the private key in your password manager; add `.sops.yaml` (age **public** key as recipient) to `rpi-edge-cluster` (the `gitleaks` and SOPS pre-commit hooks are already in place)
+- [ ] Generate an `age` key for SOPS; back up the private key in Bitwarden (a Secure note); add `.sops.yaml` (age **public** key as recipient) to `rpi-edge-cluster` (the `gitleaks` and SOPS pre-commit hooks are already in place)
 
 **Gate:** intended state for VLAN 90 exists in git.
 
@@ -354,7 +359,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] **Rule:** encrypt **before** it leaves the Mac, with `age` (the same tool as SOPS, Step 5) using a *backup* key pair. The private key lives in the password manager, so a cloud provider only ever holds ciphertext
   - [ ] **Off-site (preferred):** an Azure Storage account on the MSDN subscription: a private container (no public or anonymous access), Entra ID auth, versioning + soft delete, optionally an immutability policy; the Cool/Archive tier for the SD images. A separate container from the Terraform state
   - [ ] **Second local copy:** an encrypted external drive (APFS encrypted), updated after each big change, kept unplugged
-  - [ ] Small files (Teleporter `.zip`, a single `.unf`) can also go into the password manager as attachments; SD images can't (too big)
+  - [ ] Small files (Teleporter `.zip`, a single `.unf`) can also go into Bitwarden as attachments (needs Premium, about $10 a year); SD images can't (too big)
   - [ ] Not: a bucket without client-side encryption, a synced consumer folder (iCloud/OneDrive/Drive) without `age` on top, or Keybase (not a long-term store). Nothing in any git repo
   - [ ] **Retention:** keep the last N of each kind; delete old Terraform state copies once remote state (N-13) is live and verified
   - [ ] **Restore test** once a year: decrypt one Teleporter export and one UDR backup and check they open; restore the SD image onto the spare card
