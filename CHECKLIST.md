@@ -118,7 +118,7 @@ Pi-hole is the household resolver and is entirely hand-made today: web UI only, 
 - [x] **SSH key login** (done 2026-12-16): a dedicated homelab key on the admin Mac (`~/.ssh/id_ed25519_homelab`, passphrase in the keychain) and a `Host pihole` entry (`HostName 10.25.1.2` so SSH works even when DNS doesn't, `User`, `IdentityFile`, `IdentitiesOnly yes`)
   - [x] Accounts checked: `root` locked, no default `pi` account, one admin user; admin password changed
   - [x] `authorized_keys` cleaned: old keys from another machine removed (Work boundary rule); only the homelab key remains
-  - [ ] **Turn off password SSH:** drop-in `/etc/ssh/sshd_config.d/10-key-only.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`); `sudo sshd -t`; `sudo systemctl reload ssh`; `sudo sshd -T` shows all three as `no`. Keep the first session open. **Test with connection sharing off**, or the test reuses the open session and passes falsely: `ssh -o ControlMaster=no -o ControlPath=none pihole 'echo KEY OK'` works, and `ssh -o ControlMaster=no -o ControlPath=none -o PubkeyAuthentication=no pihole` is refused. Fallback if locked out: keyboard + HDMI on the Pi
+  - [ ] **Turn off password SSH** (do it **after** Backup 2; until this drop-in exists, a password login is still accepted, so the "refused" check below fails, as expected): drop-in `/etc/ssh/sshd_config.d/10-key-only.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`); `sudo sshd -t`; `sudo systemctl reload ssh`; `sudo sshd -T` shows all three as `no`. Keep the first session open. **Test with connection sharing off**, or the test reuses the open session and passes falsely: `ssh -o ControlMaster=no -o ControlPath=none pihole 'echo KEY OK'` works, and `ssh -o ControlMaster=no -o ControlPath=none -o PubkeyAuthentication=no pihole` is refused. Fallback if locked out: keyboard + HDMI on the Pi
   - Never from the work laptop (Work boundary rule)
 - [ ] **Short-term home for backups (2026-12-16):** one private folder on the Mac (FileVault on) holding the UDR backups, old Terraform state and Pi-hole exports. **Make sure it isn't under `~/Desktop` or `~/Documents`** (iCloud "Desktop & Documents" sync is set up on this Mac) or any other synced folder. Only one copy for now (no Time Machine), so it's a stop-gap until N-24
 - [x] **Backup 1: Teleporter** (settings, lists, local DNS, clients/groups) *(UI export done 2026-12-16)*:
@@ -127,7 +127,17 @@ Pi-hole is the household resolver and is entirely hand-made today: web UI only, 
   - Restore: *Settings → Teleporter → Import*, or `pihole-FTL --teleporter <file>.zip`
   - **Treat it as a secret:** it contains `pihole.toml` with the admin password hash. Keep it in the password manager or private, encrypted storage; **never** in this public repo
 - [ ] **Backup 1b: Unbound config.** Pi-hole forwards to a local **Unbound** recursive resolver, and Teleporter does **not** include its config: `ssh pihole 'sudo tar czf - /etc/unbound' > ~/Backups/pihole/unbound-$(date +%Y%m%d).tgz`
-- [ ] **Backup 2: whole SD card image** (the real safety net: OS, Pi-hole, everything). Do it at a quiet time; DNS is down while the Pi is off, so set a temporary public resolver on the Mac first if needed. Shut down → card into the Mac → `diskutil list` → `sudo dd if=/dev/rdiskN of=pihole-YYYYMMDD.img bs=4m` (check `N` twice) → compress → store privately. Check for a **spare SD card** of the same size to restore onto
+- [ ] **Backup 2: whole SD card image** (the real safety net: OS, Pi-hole, Unbound, everything). Built-in macOS tools only (`diskutil`, `dd`, `hdiutil`); needs an SD card reader and free disk space bigger than the card. ⚠️ Household DNS is down while the Pi is off (about 20–40 min), so pick a quiet time
+  1. Mac keeps working: `networksetup -setdnsservers "<service>" 1.1.1.1 9.9.9.9` (`networksetup -listallnetworkservices` lists the names)
+  2. `ssh pihole 'sudo poweroff'`; wait until the green activity LED stops (the red power LED stays on); unplug the power; remove the card
+  3. Card into the Mac. If macOS says the disk isn't readable, click **Ignore** (never *Initialize*)
+  4. `diskutil list external physical` → the disk the size of the card with a FAT boot and a Linux partition. **Check `N` twice**
+  5. `diskutil unmountDisk /dev/diskN` → `sudo dd if=/dev/rdiskN of=<backup folder>/pihole-$(date +%Y%m%d).img bs=4m status=progress` (`Ctrl+T` shows progress if `status=` isn't supported)
+  6. Sanity check: the `.img` is the card's size; `hdiutil attach -readonly -nomount <file>.img` lists the two partitions; `hdiutil detach /dev/diskM`
+  7. `diskutil eject /dev/diskN` → card back in the Pi → power on → wait 1–2 min
+  8. Test: `dig @10.25.1.2 bbc.co.uk +short` returns an address; `ssh pihole 'pihole status'` shows FTL listening and blocking enabled; the web dashboard loads; a phone browses normally
+  9. Revert the Mac: `networksetup -setdnsservers "<service>" Empty`
+  10. Then (DNS is back): `gzip <file>.img`; store privately (N-24). Check for a **spare SD card** at least as big, to restore onto
 - [x] Exact version (2026-12-16): Pi-hole core v6.6, web v6.6.1, FTL v6.9, **all latest**. Services: Pi-hole FTL + Unbound only. RAM 1 GB (≈660 MB available), disk 25% used. The OS install is several years old and hand-built → rebuild as code (N-25)
 - [ ] Updates: `pihole -up` isn't needed today (already latest). OS: `sudo apt update && sudo apt full-upgrade` **after** the SD image; reboot if `/var/run/reboot-required` exists. Run by hand for now; becomes an Ansible play below
 - [ ] **App password for automation:** *Settings → Web interface / API → App password*. Use it for Ansible/API calls instead of the admin password; store it in the password manager (and SOPS-encrypted once that exists). Rotate it if it leaks
@@ -399,21 +409,21 @@ The home office dock (upstairs port 2) is the **driving seat** for all homelab, 
 ---
 
 - [ ] **N-26 · Flight feeder (ADS-B receiver) check-up.** A separate Pi on the **IoT** VLAN (`10.25.99.5`, UDR fixed IP, Pi-hole record `flight`), feeding FlightAware, and the feed is live. Its web UI (port 8754) can't be reached from Home: Internal → Untrusted is the built-in **Block All** (checked 2026-12-17), so that's by design, not a fault
-  - [ ] **Identify it:** a FlightAware-supplied **FlightFeeder** (their hardware and image, updated by them; port 8754 is its status page) or a self-built **PiAware** (your SD card, your job to patch)? The site page on flightaware.com (logged in) says which. Its MAC prefix only narrows it to Pi 1, 2, 3 or 3B+
-  - [ ] **If PiAware:** Pi model + OS version (`cat /proc/device-tree/model`, `/etc/os-release`), SSH key-only with the homelab key, updates, an SD image backup; then manage it with the same Ansible baseline as Pi-hole. **If FlightFeeder:** leave the OS alone; just keep it isolated and updated by FlightAware
+  - [x] **Identified (2026-12-17): a self-built PiAware, all owner's kit** (nothing belongs to FlightAware): a Raspberry Pi (model TBC) + **FlightAware Pro Stick Plus** (USB RTL-SDR with a built-in 1090 MHz filter and amplifier) + a **3 dBi 1090 MHz ADS-B antenna** on a magnetic base (SMA). So the OS is ours to patch
+  - [ ] **PiAware upkeep:** Pi model + OS version (`cat /proc/device-tree/model`, `/etc/os-release`), SSH key-only with the homelab key, updates, an SD image backup; then manage it with the same Ansible baseline as Pi-hole.
   - [ ] **Access to the UI:** a narrow allow from the admin desk only (N-21) → `10.25.99.5` TCP 8754 (and 8080/80 for maps if PiAware), not Home → IoT in general
   - [ ] Its outbound needs (FlightAware and MLAT ports) are allowed; nothing on IoT can reach it except what it needs
-  - [ ] **Inventory:** NetBox device + IP + cable/port (upstairs port 1); the Pi-hole record moves into code (Step 7b / N-25)
-- [ ] **Pi hardware swap?** Don't swap the flight feeder and Pi-hole boards: if the feeder is a FlightFeeder it's FlightAware's kit; either way N-25 rebuilds Pi-hole on separate, newer hardware, so the old Pi-hole board becomes a spare
+  - [ ] **Inventory:** NetBox device + IP + cable/port (upstairs port 1), with the SDR stick and the antenna as inventory items on it; the Pi-hole record moves into code (Step 7b / N-25)
+- [x] **Pi hardware swap? No** (decided 2026-12-17): N-25 rebuilds Pi-hole on separate, newer hardware, so the old Pi-hole board becomes a spare. Revisit the feeder's Pi model at N-26
 
 ## Backlog (only when needed)
 
-- [ ] **Flight feeder projects** (after N-26; data stays on the IoT/edge side):
+- [ ] **Flight feeder projects** ⏸ **parked** (2026-12-17; the list below is agreed; pick up after N-26; data stays on the IoT/edge side):
   - [ ] Metrics into the edge's Grafana (Step 11): messages/sec, aircraft seen, max range, receiver gain; needs a narrow edge → feeder rule
   - [ ] Alerts via ntfy: emergency squawks (7500/7600/7700), military or unusual aircraft, a watch-list of registrations, very low aircraft overhead
   - [ ] A "what's overhead" display: LED matrix or e-ink, a good Pico project for the spare RPi-4
   - [ ] Range/coverage plot and a better antenna or position (gain vs. range)
-  - [ ] Feed other community aggregators too (only if it's a PiAware; check the FlightAware terms either way)
+  - [ ] Feed other community aggregators too (it's a PiAware, so allowed; check each one's terms)
 - [ ] **RPi-4 + Pico:** give the spare Pi (it powers the Pico: advent calendar, mini projects) a home: its own port, the IoT or a "projects" VLAN, never the edge VLAN 90; when a project needs it
 - [ ] **NetBox:** check whether it already runs as a VM on Proxmox; if not, build it (Step 5 YAML loads into it then)
 - [ ] Pi 4 heatsink (if `EdgeHot` fires) · USB SSD for cp1 (needs its own 3 A PSU) · edge as PXE server for bare-metal OKD on the HP minis · register `kedge` in Backstage
