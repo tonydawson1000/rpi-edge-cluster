@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** tick step 4 pr 6a and n-11 and log the drift outcomes
 - **docs(docs):** tick step 4 pr 4 and the dns fix for the isolated networks
 - **feat(scripts):** accept maker-pi4 as an sd-wipe-verify node name
 - **docs(docs):** choose bitwarden as the password manager
