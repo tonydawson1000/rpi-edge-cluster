@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** tick step 4 pr 4 and the dns fix for the isolated networks
 - **docs(docs):** choose bitwarden as the password manager
 - **docs(docs):** add the sd card image steps and record the flight feeder kit
 - **docs(docs):** add the pi-hole hostname note and the flight feeder check-up
