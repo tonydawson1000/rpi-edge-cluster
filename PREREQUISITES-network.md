@@ -250,3 +250,7 @@ what Terraform can't see.
 | 2026-12-15 | Teleport VPN enabled; the VPN zone has no networks; RPi ↔ VPN = Block All | N-06c: confirm which zone Teleport clients land in, then add the rule |
 | 2026-12-15 | Default network: UDR DNS (not Pi-hole), domain `localdomain`, mDNS on; not in Terraform | N-07, Step 12 |
 | 2026-12-15 | Firewall groups: 10 in code, the same 10 on the UDR | No drift |
+| 2026-12-16 | UniFi 11 stores a `forward = "disabled"` port profile as allow-all, and `customize` + `block_all` as `native` | `home-iac-udr` #3/#4: Disabled profile deleted; RPi profile written as `native`. N-05 follow-up open |
+| 2026-12-16 | The UDR rejects "auto allow return traffic" on policies towards Gateway (400) | `home-iac-udr` #6: set `false` there; built-in Gateway → zone Allow All carries replies |
+| 2026-12-17 | **N-04 confirmed by Pi-hole's own log:** 7 days with no queries from Guests, IoT or Entertainment; IoT devices used hard-coded resolvers | **Fixed:** `home-iac-udr` #9 (DNS → Pi-hole only); IoT starts in a no-block-lists Pi-hole group. First IoT queries seen within minutes |
+| 2026-12-17 | N-03, N-06f, N-09, N-10, N-11 | **Fixed:** #8 (Pi DNS → Pi-hole only, 80/443 rules dropped), #10 (edge domain, IPv6 off in code), #11 (zone references); every re-plan clean |

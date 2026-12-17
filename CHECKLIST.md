@@ -190,11 +190,11 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 - [x] **PR 4 (N-03, N-04):** Pi-hole address group; RPi → Internal DNS scoped to **Pi-hole IP only**; drop RPi → Internal 80/443; drop Internal → RPi 80/443 (N-06f) *(Applied 2026-12-17, `home-iac-udr` #8; re-plan clean)*
   - [x] **PR 4b:** Guests, IoT and Entertainment → Pi-hole DNS (TCP/UDP 53, Pi-hole only) *(Applied 2026-12-17, `home-iac-udr` #9; re-plan clean)*. Before it, Pi-hole's 7-day log had **no** queries from these networks: IoT devices were falling back to hard-coded resolvers. In Pi-hole, the IoT subnet sits in a **no-block-lists group** until N-22 adds lists in stages; Guests and Entertainment get normal blocking
   - [ ] Verify: a phone on Guests, a TV/Sky on Entertainment and a smart plug on IoT still resolve names
-- [ ] **PR 6a (N-09):** `domain_name` on VLAN 90 = the Step 3 domain; mDNS reflector excludes VLAN 90; IPv6 per Step 3
-- [ ] **N-11:** policies reference `unifi_firewall_zone.<x>.id`, not data lookups (so a factory-reset apply works first time)
-- [ ] Commit the drift-log outcomes
+- [x] **PR 6a (N-09):** `domain_name` on VLAN 90 = the Step 3 domain; mDNS reflector excludes VLAN 90; IPv6 per Step 3 *(Applied 2026-12-17, `home-iac-udr` #10: the domain comes from a git-ignored variable that rejects `.local`; mDNS off on VLAN 90 and IPv6 off on all 7 networks now written in code; re-plan clean)*
+- [x] **N-11:** policies reference `unifi_firewall_zone.<x>.id`, not data lookups (so a factory-reset apply works first time) *(2026-12-17, `home-iac-udr` #11; plan: no changes. Only the built-in Internal and Gateway zones are still looked up)*
+- [x] Commit the drift-log outcomes *(2026-12-17, PREREQUISITES §3 drift log)*
 
-**Gate:** `terraform plan` clean (no diff); port 7 locked to VLAN 90 untagged only; RPi → Gateway blocked except DHCP/ICMP. ✅ **Pis may now be powered on.**
+**Gate:** `terraform plan` clean (no diff); port 7 locked to VLAN 90 untagged only; RPi → Gateway blocked except DHCP/ICMP. ✅ **Pis may now be powered on.** **Met 2026-12-17** (re-plan clean after #11; port 7 and RPi → Gateway verified via the API)
 
 ### 4b. Work Isolated network + Wi-Fi (N-08) — 🌐 1 evening, **not** an edge gate; any evening after PR 1
 
@@ -433,6 +433,6 @@ The home office dock (upstairs port 2) is the **driving seat** for all homelab, 
   - [ ] A "what's overhead" display: LED matrix or e-ink, a good Pico project for the spare RPi-4
   - [ ] Range/coverage plot and a better antenna or position (gain vs. range)
   - [ ] Feed other community aggregators too (it's a PiAware, so allowed; check each one's terms)
-- [ ] **RPi-4 + Pico:** give the spare Pi (it powers the Pico: advent calendar, mini projects) a home: its own port, the IoT or a "projects" VLAN, never the edge VLAN 90; when a project needs it
+- [x] **RPi-4 + Pico:** give the spare Pi (it powers the Pico: advent calendar, mini projects) a home: its own port, the IoT or a "projects" VLAN, never the edge VLAN 90 *(2026-12-17: card wiped and tested, PASS; running as `maker-pi4` on the IoT Wi-Fi, managed via Raspberry Pi Connect; its notes live in the `rpi-pico-maker-lab` repo)*
 - [ ] **NetBox:** check whether it already runs as a VM on Proxmox; if not, build it (Step 5 YAML loads into it then)
 - [ ] Pi 4 heatsink (if `EdgeHot` fires) · USB SSD for cp1 (needs its own 3 A PSU) · edge as PXE server for bare-metal OKD on the HP minis · register `kedge` in Backstage
