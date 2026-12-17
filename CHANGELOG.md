@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** add the pi-hole https certificate task
 - **docs(docs):** add the secrets backup store task and the short-term backup rule
 - **docs(docs):** plan the pi-hole blocklist overhaul and the home-iac repo rename
 - **docs(docs):** add the pi-hole safety net step and the everything-as-code path
