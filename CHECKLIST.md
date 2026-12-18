@@ -205,15 +205,16 @@ The Work VLAN (15) already exists, but it sits in the **Internal** zone (Interna
 Target: the work laptop reaches the internet and nothing else, and nothing at home reaches it. See the **Work boundary rule** at the top.
 
 - [x] Where is the work laptop today (which SSID / VLAN)? Check the UDR client list (read-only) before changing anything *(2026-12-18: on the **Home** Wi-Fi: the crossing this step removes)*
-- [ ] **PR W1 — zone:** new custom zone **Work Isolated** holding only the Work VLAN; remove Work from Internal and from every existing policy's `network_ids`
-  - [ ] Work → External (internet): **Allow**
-  - [ ] Work → Gateway: **Block**, except DHCP (UDP 67–68); this also blocks the UDR admin UI and SSH from Work
-  - [ ] Work → Internal, HomeLab, RPi edge, Untrusted, Entertainment, VPN: **Block All**
-  - [ ] Every other zone (Internal, HomeLab, RPi edge, Untrusted, Entertainment, VPN) → Work: **Block All** (no RDP, SSH, SMB, ping into the laptop). Set each one **explicitly** in Terraform; don't rely on the controller's defaults
-  - [ ] Intra-zone Work → Work: Block All (another Work device can't reach the laptop at L3; Wi-Fi client isolation covers L2)
-- [ ] **PR W2 — network:** Work VLAN DHCP DNS → **public resolvers**, not Pi-hole (Pi-hole is on the home side; the laptop's own VPN/DNS takes over when connected); mDNS reflector **excludes** Work; IPv6 stays off; no Pi-hole/local `domain_name`
-- [ ] **PR W3 — Wi-Fi:** a dedicated **Work SSID** (name and passphrase in the private repo's tfvars only) on the Work VLAN: WPA3 (or WPA2/WPA3 transition if the laptop needs it), PMF required, **client device isolation on**
-- [ ] **Wired (decided 2026-12-16):** upstairs port 3 "(Work Laptop)" is the work laptop's wired port → Work port profile with `tagged_vlan_mgmt = "block_all"` + storm control (N-01 pattern). It's on the **Home** profile today, so **don't plug the work laptop into it until this is applied**
+- [x] **PR W1 — zone:** new custom zone **Work Isolated** holding only the Work VLAN; remove Work from Internal and from every existing policy's `network_ids` *(Applied 2026-12-18, `home-iac-udr` #13: 17 policies; the Work network left Internal; re-plan clean)*
+  - [x] Work → External (internet): **Allow**
+  - [x] Work → Gateway: **Block**, except DHCP (UDP 67–68); this also blocks the UDR admin UI and SSH from Work
+  - [x] Work → Internal, HomeLab, RPi edge, Untrusted, Entertainment, VPN: **Block All**
+  - [x] Every other zone (Internal, HomeLab, RPi edge, Untrusted, Entertainment, VPN) → Work: **Block All** (no RDP, SSH, SMB, ping into the laptop). Set each one **explicitly** in Terraform; don't rely on the controller's defaults
+  - [x] Intra-zone Work → Work: Block All (another Work device can't reach the laptop at L3; Wi-Fi client isolation covers L2)
+- [x] **PR W2 — network:** Work VLAN DHCP DNS → **public resolvers**, not Pi-hole (Pi-hole is on the home side; the laptop's own VPN/DNS takes over when connected); mDNS reflector **excludes** Work; IPv6 stays off; no Pi-hole/local `domain_name` *(Applied 2026-12-18, #14: **Quad9**; review in the new year if anything breaks)*
+- [x] **PR W3 — Wi-Fi:** a dedicated **Work SSID** (name and passphrase in the private repo's tfvars only) on the Work VLAN: WPA3 (or WPA2/WPA3 transition if the laptop needs it), PMF required, **client device isolation on** *(Applied 2026-12-18, #16: WPA3 only, PMF required, client isolation. Needed **Wireless Meshing off** first (#15): with meshing on, the UDR allows only 4 Wi-Fi networks per band, and all 4 were in use)*
+- [ ] **Wired (decided 2026-12-16):** upstairs port 3 "(Work Laptop)" is the work laptop's wired port → Work port profile with `tagged_vlan_mgmt = "block_all"` + storm control (N-01 pattern). It's on the **Home** profile today, so **don't plug the work laptop into it until this is applied** *(PR W4, `home-iac-udr` #17: profile locked down by Terraform; port 3 itself is set once in the portal, because the provider doesn't see port changes)*
+  - [ ] Signal check 2026-12-18: the upstairs office is weak on Wi-Fi (about −87 to −92 dBm for every device), so the wired port is the dependable option for the work laptop
   - [ ] Upstairs port 2 (the office dock) is **not** work: it's the home admin desk. Leave it on Home until N-21 decides; it must never carry the Work VLAN
 - [ ] VPN (Teleport) clients: confirm they can't reach Work (ties into the Step 12 Teleport review)
 - [ ] **Remove work-laptop trust from the home side** (any evening; no network change):
@@ -221,14 +222,14 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Review the keys on the **personal GitHub account**: remove any work-laptop key (auth or signing) and any device key that's no longer needed; if a device needs one repo, give it a deploy key instead
   - [ ] On the work laptop itself: remove any homelab private keys and `~/.ssh/config` entries pointing at home addresses
 - [ ] **Work laptop tidy-up** (after the move, January 2027): remove personal and homelab files, personal OneDrive/cloud accounts and anything else personal from it. **Done from the work side** (the work laptop and its own work tooling), not from this repo or the home Claude setup: separation runs both ways
-- [ ] 🌐 Move the laptop to the Work SSID; forget the Home SSID on it
-- [ ] **Verify with a personal phone/laptop on the Work SSID** (then forget the network on it):
-  - [ ] Internet works; DNS resolves via the public resolvers
-  - [ ] Can't reach: Pi-hole, the UDR UI/SSH, a Home device, a HomeLab host, the edge VIP
-  - [ ] From a Home device: can't ping/RDP/SSH the Work device's IP
-- [ ] `terraform plan` clean after each PR
+- [x] 🌐 Move the laptop to the Work SSID; forget the Home SSID on it *(2026-12-18: on Work, browsing and work VPN OK; no Pi-hole queries since)*
+- [x] **Verify with a personal phone/laptop on the Work SSID** (then forget the network on it): *(2026-12-18, personal phone, then forgotten)*
+  - [x] Internet works; DNS resolves via the public resolvers
+  - [ ] Can't reach: Pi-hole, the UDR UI/SSH, a Home device, a HomeLab host, the edge VIP *(2026-12-18: Pi-hole (name and IP) and a homelab service tested: unreachable. Still to try: the UDR UI; the edge VIP once it exists)*
+  - [ ] From a Home device: can't ping/RDP/SSH the Work device's IP *(Internal → Work Block All confirmed via the API; not yet tried by hand)*
+- [x] `terraform plan` clean after each PR
 
-**Gate:** Work traffic leaves only for the internet; nothing at home can open a connection to it.
+**Gate:** Work traffic leaves only for the internet; nothing at home can open a connection to it. ✅ **Wi-Fi met 2026-12-18** (the work laptop is on Work); the wired port follows with W4.
 
 ---
 
@@ -431,6 +432,9 @@ The home office dock (upstairs port 2) is the **driving seat** for all homelab, 
 
 ## Backlog (only when needed)
 
+- [ ] **Wireless Meshing is off** (2026-12-18, so the UDR can carry 5 Wi-Fi networks). Any future access point must be **wired** (cable or PoE). Turning meshing back on drops the limit to 4 Wi-Fi networks per band
+- [ ] **Upstairs access point (wired, ceiling)** for the weak upstairs Wi-Fi. Options reviewed 2026-12-18: **U7 Pro** (about £140, Wi-Fi 7 with 6 GHz; recommended), U7 Lite (about £90), or a second-hand Wi-Fi 6 model if well under £60. **Needs switch capacity first:** every upstairs switch port is in use. Either a bigger upstairs switch (e.g. a 16-port PoE model; cleanest) or move a Proxmox node behind a small extra switch to free a PoE port
+- [ ] **Garden birdbox camera:** an outdoor-rated, gel-filled CAT6 cable to a **wired PoE camera** (no access point needed), a surge protector at the house end, UniFi Protect on the UDR (microSD of 128 GB or more). The port is reachable from outside, so put the camera on its own locked-down VLAN (IoT or a new Cameras VLAN). Optional garden Wi-Fi: U7 Outdoor (about £159), wired
 - [ ] **Flight feeder projects** ⏸ **parked** (2026-12-17; the list below is agreed; pick up after N-26; data stays on the IoT/edge side):
   - [ ] Metrics into the edge's Grafana (Step 11): messages/sec, aircraft seen, max range, receiver gain; needs a narrow edge → feeder rule
   - [ ] Alerts via ntfy: emergency squawks (7500/7600/7700), military or unusual aircraft, a watch-list of registrations, very low aircraft overhead
