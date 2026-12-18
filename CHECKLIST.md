@@ -188,6 +188,7 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 - [x] **PR 3 (N-02):** RPi zone → Gateway: allow DHCP (UDP 67) and ICMP, block everything else (logged). *(Applied 2026-12-16, `home-iac-udr` #5 + #6; re-plan clean; API order: DHCP, ICMP, Block All, then the built-in Allow All)*
   - Lesson: the UDR rejects "auto allow return traffic" on policies towards Gateway (400); keep it `false` there
 - [x] **PR 4 (N-03, N-04):** Pi-hole address group; RPi → Internal DNS scoped to **Pi-hole IP only**; drop RPi → Internal 80/443; drop Internal → RPi 80/443 (N-06f) *(Applied 2026-12-17, `home-iac-udr` #8; re-plan clean)*
+  - [ ] **Now unblocked by PR 4b:** move downstairs port 7 (the game console, Home today) to the Entertainment profile, and the Entertainment SSID back onto the Entertainment VLAN (N-20). Pick a time nobody is gaming or streaming: each device drops off and has to get a new address
   - [x] **PR 4b:** Guests, IoT and Entertainment → Pi-hole DNS (TCP/UDP 53, Pi-hole only) *(Applied 2026-12-17, `home-iac-udr` #9; re-plan clean)*. Before it, Pi-hole's 7-day log had **no** queries from these networks: IoT devices were falling back to hard-coded resolvers. In Pi-hole, the IoT subnet sits in a **no-block-lists group** until N-22 adds lists in stages; Guests and Entertainment get normal blocking
   - [ ] Verify: a phone on Guests, a TV/Sky on Entertainment and a smart plug on IoT still resolve names
 - [x] **PR 6a (N-09):** `domain_name` on VLAN 90 = the Step 3 domain; mDNS reflector excludes VLAN 90; IPv6 per Step 3 *(Applied 2026-12-17, `home-iac-udr` #10: the domain comes from a git-ignored variable that rejects `.local`; mDNS off on VLAN 90 and IPv6 off on all 7 networks now written in code; re-plan clean)*
@@ -198,10 +199,12 @@ Small PRs to `home-iac-udr`, each `plan` → review → `apply` → verify.
 
 ### 4b. Work Isolated network + Wi-Fi (N-08) — 🌐 1 evening, **not** an edge gate; any evening after PR 1
 
+**Priority (decided 2026-12-18): build it over Christmas 2026.** From **January 2027** the work laptop only ever joins the Work network (Wi-Fi or its wired port), never Home.
+
 The Work VLAN (15) already exists, but it sits in the **Internal** zone (Internal → Internal is Allow All), hands out **Pi-hole** for DNS and has **no SSID**; its wired port profile is on no port.
 Target: the work laptop reaches the internet and nothing else, and nothing at home reaches it. See the **Work boundary rule** at the top.
 
-- [ ] Where is the work laptop today (which SSID / VLAN)? Check the UDR client list (read-only) before changing anything
+- [x] Where is the work laptop today (which SSID / VLAN)? Check the UDR client list (read-only) before changing anything *(2026-12-18: on the **Home** Wi-Fi: the crossing this step removes)*
 - [ ] **PR W1 — zone:** new custom zone **Work Isolated** holding only the Work VLAN; remove Work from Internal and from every existing policy's `network_ids`
   - [ ] Work → External (internet): **Allow**
   - [ ] Work → Gateway: **Block**, except DHCP (UDP 67–68); this also blocks the UDR admin UI and SSH from Work
@@ -217,6 +220,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Sweep every homelab host (Proxmox nodes, mini PCs, the flight tracker Pi, anything else with SSH) for work-laptop keys in `authorized_keys`; remove them and install the homelab key instead. Pi-hole done 2026-12-16
   - [ ] Review the keys on the **personal GitHub account**: remove any work-laptop key (auth or signing) and any device key that's no longer needed; if a device needs one repo, give it a deploy key instead
   - [ ] On the work laptop itself: remove any homelab private keys and `~/.ssh/config` entries pointing at home addresses
+- [ ] **Work laptop tidy-up** (after the move, January 2027): remove personal and homelab files, personal OneDrive/cloud accounts and anything else personal from it. **Done from the work side** (the work laptop and its own work tooling), not from this repo or the home Claude setup: separation runs both ways
 - [ ] 🌐 Move the laptop to the Work SSID; forget the Home SSID on it
 - [ ] **Verify with a personal phone/laptop on the Work SSID** (then forget the network on it):
   - [ ] Internet works; DNS resolves via the public resolvers
