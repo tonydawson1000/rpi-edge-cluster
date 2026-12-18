@@ -213,7 +213,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [x] Intra-zone Work → Work: Block All (another Work device can't reach the laptop at L3; Wi-Fi client isolation covers L2)
 - [x] **PR W2 — network:** Work VLAN DHCP DNS → **public resolvers**, not Pi-hole (Pi-hole is on the home side; the laptop's own VPN/DNS takes over when connected); mDNS reflector **excludes** Work; IPv6 stays off; no Pi-hole/local `domain_name` *(Applied 2026-12-18, #14: **Quad9**; review in the new year if anything breaks)*
 - [x] **PR W3 — Wi-Fi:** a dedicated **Work SSID** (name and passphrase in the private repo's tfvars only) on the Work VLAN: WPA3 (or WPA2/WPA3 transition if the laptop needs it), PMF required, **client device isolation on** *(Applied 2026-12-18, #16: WPA3 only, PMF required, client isolation. Needed **Wireless Meshing off** first (#15): with meshing on, the UDR allows only 4 Wi-Fi networks per band, and all 4 were in use)*
-- [ ] **Wired (decided 2026-12-16):** upstairs port 3 "(Work Laptop)" is the work laptop's wired port → Work port profile with `tagged_vlan_mgmt = "block_all"` + storm control (N-01 pattern). It's on the **Home** profile today, so **don't plug the work laptop into it until this is applied** *(PR W4, `home-iac-udr` #17: profile locked down by Terraform; port 3 itself is set once in the portal, because the provider doesn't see port changes)*
+- [x] **Wired (decided 2026-12-16):** upstairs port 3 "(Work Laptop)" is the work laptop's wired port → Work port profile with `tagged_vlan_mgmt = "block_all"` + storm control (N-01 pattern). It's on the **Home** profile today, so **don't plug the work laptop into it until this is applied** *(Applied 2026-12-18, `home-iac-udr` #17: profile locked down by Terraform; port 3 set once in the portal (the provider doesn't see port changes; IGMP snooping prompt: Keep Current); re-plan clean)*
   - [ ] Signal check 2026-12-18: the upstairs office is weak on Wi-Fi (about −87 to −92 dBm for every device), so the wired port is the dependable option for the work laptop
   - [ ] Upstairs port 2 (the office dock) is **not** work: it's the home admin desk. Leave it on Home until N-21 decides; it must never carry the Work VLAN
 - [ ] VPN (Teleport) clients: confirm they can't reach Work (ties into the Step 12 Teleport review)
@@ -229,7 +229,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] From a Home device: can't ping/RDP/SSH the Work device's IP *(Internal → Work Block All confirmed via the API; not yet tried by hand)*
 - [x] `terraform plan` clean after each PR
 
-**Gate:** Work traffic leaves only for the internet; nothing at home can open a connection to it. ✅ **Wi-Fi met 2026-12-18** (the work laptop is on Work); the wired port follows with W4.
+**Gate:** Work traffic leaves only for the internet; nothing at home can open a connection to it. ✅ **Met 2026-12-18** (Wi-Fi and the wired port; the work laptop is on Work).
 
 ---
 
