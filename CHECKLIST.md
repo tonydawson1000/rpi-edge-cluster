@@ -434,6 +434,10 @@ The home office dock (upstairs port 2) is the **driving seat** for all homelab, 
 
 ## Backlog (only when needed)
 
+- [ ] **pve5 and pve6: power on by themselves after a power cut.** Found in the 2026-12-19 power cut: `pve4` came back alone, `pve5` and `pve6` stayed off until pressed by hand (about 25 min later). Needs a keyboard and screen on each:
+  - [ ] BIOS/UEFI: set **Restore on AC power loss** (also called *AC Power Recovery* or *After Power Failure*) to **Power On**, matching `pve4`; save and test by pulling the plug
+  - [ ] Check in Proxmox that the VMs and containers meant to run have **Start at boot** on, with a sensible start order (e.g. `haproxy` before what depends on it); `haproxy-ocp` had no IP for a while after this cut
+  - [ ] Later: a small UPS for the network and the always-on kit would ride through short cuts; record it here if bought
 - [ ] **Wireless Meshing is off** (2026-12-18, so the UDR can carry 5 Wi-Fi networks). Any future access point must be **wired** (cable or PoE). Turning meshing back on drops the limit to 4 Wi-Fi networks per band
 - [ ] **Upstairs access point (wired, ceiling)** for the weak upstairs Wi-Fi. Options reviewed 2026-12-18: **U7 Pro** (about £140, Wi-Fi 7 with 6 GHz; recommended), U7 Lite (about £90), or a second-hand Wi-Fi 6 model if well under £60. **Needs switch capacity first:** every upstairs switch port is in use. Either a bigger upstairs switch (e.g. a 16-port PoE model; cleanest) or move a Proxmox node behind a small extra switch to free a PoE port
 - [ ] **Garden birdbox camera:** an outdoor-rated, gel-filled CAT6 cable to a **wired PoE camera** (no access point needed), a surge protector at the house end, UniFi Protect on the UDR (microSD of 128 GB or more). The port is reachable from outside, so put the camera on its own locked-down VLAN (IoT or a new Cameras VLAN). Optional garden Wi-Fi: U7 Outdoor (about £159), wired
