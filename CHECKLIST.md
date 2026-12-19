@@ -346,6 +346,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Plan renewal: step-ca's default certs last 24 h, so either set a longer lifetime for this one or automate renewal and reinstall
   - [ ] Trust the step-ca root on the Mac that runs Terraform
   - [ ] `home-iac-udr`: point `api_url` at the DNS name, then set `insecure = false` (PR: `plan` shows no diff and the API connection verifies)
+  - [ ] Bitwarden: change the UDR item's website to `https://<DNS name>` and set its match detection back from **Host** to the default **Base domain**. *(2026-12-19: set to Host because Base domain never matches a bare hostname with no dot, so the extension found nothing)*
   - [ ] Rotate the UniFi API key, since until now it crossed an unverified connection
 - [ ] **N-23: put the Pi-hole web UI and API behind HTTPS with a trusted cert.** *When:* straight after N-12, with the same prerequisites (step-ca running, the Step 3 domain, and a DNS name for Pi-hole, e.g. `pihole.lab.<your-domain>`, in Pi-hole itself). Pi-hole v6 already serves HTTPS, but with a self-signed cert, so today browsers warn and API calls (Ansible, the admin password, the app password) can't verify who they're talking to
   - [ ] Issue a cert from step-ca with SANs for the DNS name and the Pi-hole IP (`10.25.1.2`, or its new IP if it has already moved to the Infra VLAN)
@@ -353,6 +354,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - [ ] Automate renewal (step-ca ACME or `step ca renew` on a timer, then restart FTL); alert if it's close to expiry
   - [ ] Trust the step-ca root on the admin desk Mac (and any other admin device); never on the work laptop (Work boundary rule)
   - [ ] Point Ansible and any API calls at `https://<DNS name>` with verification **on**; then rotate the app password and the admin password, since until now they crossed HTTP or an unverified connection
+  - [ ] Bitwarden: change the Pi-hole item's website to `https://<DNS name>` and set its match detection back from **Host** to the default **Base domain**. *(2026-12-19: set to Host because Base domain never matches a bare hostname with no dot, so the extension found nothing)*
   - [ ] Decide on plain HTTP for the UI: redirect to HTTPS, or leave port 80 only for blocked-domain responses. Check the household's devices still behave (no cert warnings on blocked sites)
 - [ ] **N-13: review remote Terraform state options** (decided 2026-12-15: stay on **Terraform**, not OpenTofu; local state is fine while it is one person on one Mac)
   - [ ] Preferred candidate: **Azure Storage** (`azurerm` backend) on the MSDN subscription: blob lease locking, encryption at rest, Entra ID auth (no storage keys), versioning + soft delete on the container
