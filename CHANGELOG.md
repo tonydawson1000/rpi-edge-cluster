@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** tick the bitwarden setup
 - **docs(docs):** add the christmas tree pis move to the backlog
 - **docs(docs):** record the work network build and the wi-fi backlog
 - **docs(docs):** set the work network deadline and queue the console move
