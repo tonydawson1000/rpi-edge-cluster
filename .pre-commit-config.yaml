@@ -32,10 +32,15 @@ repos:
       - id: gitleaks
 
   # Public repo: anything under a secrets/ directory must be SOPS-encrypted (.sops.yaml) before it is committed.
-  - repo: https://github.com/yuvipanda/pre-commit-hook-ensure-sops
-    rev: v1.1
+  # Local checker (scripts/check-sops-encrypted.py): unlike yuvipanda/pre-commit-hook-ensure-sops it honours
+  # .sops.yaml's encrypted_regex, so Kubernetes Secrets keep apiVersion/kind/metadata readable.
+  - repo: local
     hooks:
       - id: sops-encryption
+        name: Ensure secrets are encrypted with sops
+        entry: scripts/check-sops-encrypted.py
+        language: python
+        additional_dependencies: [pyyaml==6.0.3]
         files: (^|/)secrets/
 
   - repo: https://github.com/compilerla/conventional-pre-commit
