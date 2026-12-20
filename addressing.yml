@@ -3,7 +3,7 @@
 # NetBox, and the DNS records (Pi-hole now, the edge zone later).
 #
 # Names: <host>.<dns_zone>.<base domain>. The base domain is NOT here: it stays out of plaintext in this
-# public repo and is rendered from a SOPS-encrypted value. MACs and serials are added at Step 6.
+# public repo and is read from secrets/site.yaml (SOPS, key: base_domain). MACs and serials are added at Step 6.
 vlan: 90
 cidr: 10.25.90.0/24
 gateway: 10.25.90.1
@@ -20,9 +20,12 @@ nodes:
   edge-w2: {ip: 10.25.90.22, role: worker, model: Pi 3B}
   edge-w3: {ip: 10.25.90.23, role: worker, model: Pi 3B}
 
+# VIPs carry SERVICE names, not host names: clients point at api/dns/ntp, so a service can move between
+# nodes without reconfiguring anything. The first name is the A/PTR record; the rest are CNAMEs to it.
 vips:
-  k3s-api: {ip: 10.25.90.10, status: reserved, note: only if the control plane goes HA (kube-vip)}
-  edge-dns: {ip: 10.25.90.53, status: planned, note: DNS + NTP VIP, keepalived on edge-w1/edge-w2}
+  k3s-api: {ip: 10.25.90.10, names: [api], status: reserved, note: "only if the control plane goes HA (kube-vip)"}
+  edge-dns: {ip: 10.25.90.53, names: [dns, ntp], status: planned, note: "DNS + NTP VIP, keepalived on edge-w1/edge-w2"}
+# Later: *.apps.<dns_zone> -> the ingress address from the LoadBalancer pool.
 
 loadbalancer_pool:           # k3s LoadBalancer services (MetalLB/klipper)
   start: 10.25.90.240
