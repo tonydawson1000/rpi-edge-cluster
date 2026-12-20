@@ -249,20 +249,20 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 6 — Flash & first boot (🔌 1 evening)
 
-- [ ] Render cloud-init per node: `make cloud-init` → `build/cloud-init/<node>/` (`user-data`, `network-config`, `meta-data`; admin user `tdawson`, the homelab key, the static IP, the domain from `secrets/site.yaml`)
-- [ ] Render `network-config` per node with its **static IP** from the addressing file (`/24`, gateway `.1`, DNS = Pi-hole for now). Static from first boot, so no DHCP step *(templates and `cloud-init/render.yml` added 2026-12-20)*
-- [ ] Pi 4 only: update the EEPROM bootloader first (Imager → Misc utility → Bootloader) using `cp1`'s card, then re-flash that card
-- [ ] Flash Raspberry Pi OS **Lite 64-bit** (Trixie) to each card; copy `user-data`, `network-config`, `meta-data` onto bootfs
-- [ ] Plug Edimax **port 1** → upstairs switch **port 7**. Insert cards. Plug the Anker into the wall
-- [ ] Each node appears in the UniFi client list on VLAN 90 at its **static IP** (`.11`, `.21–.23`), not from the `.100–.200` pool; SSH by key works; password login refused. A node in the pool means its `network-config` didn't apply
-- [ ] Run README §1.3 on each node and record: model, **revision code (confirms Pi 4 RAM)**, serial, **MAC**, `get_throttled`, temperature
-  - [ ] `edge-cp1` · rev ____ · RAM ____ · MAC ____ · throttled ____
-  - [ ] `edge-w1` · rev ____ · MAC ____ · throttled ____
-  - [ ] `edge-w2` · rev ____ · MAC ____ · throttled ____
-  - [ ] `edge-w3` · rev ____ · MAC ____ · throttled ____
-- [ ] Any `get_throttled` ≠ `0x0` → swap cable or port first (README §1.5)
+- [x] Render cloud-init per node: `make cloud-init` → `build/cloud-init/<node>/` (`user-data`, `network-config`, `meta-data`; admin user `tdawson`, the homelab key, the static IP, the domain from `secrets/site.yaml`)
+- [x] Render `network-config` per node with its **static IP** from the addressing file (`/24`, gateway `.1`, DNS = Pi-hole for now). Static from first boot, so no DHCP step *(templates and `cloud-init/render.yml` added 2026-12-20)*
+- [x] Pi 4 only: update the EEPROM bootloader first (Imager → Misc utility → Bootloader) using `cp1`'s card, then re-flash that card *(bootloader 2026-11-17, `rpi-eeprom-update`: up to date)*
+- [x] Flash Raspberry Pi OS **Lite 64-bit** (Trixie) to each card; copy `user-data`, `network-config`, `meta-data` onto bootfs
+- [x] Plug Edimax **port 1** → upstairs switch **port 7**. Insert cards. Plug the Anker into the wall
+- [x] Each node appears in the UniFi client list on VLAN 90 at its **static IP** (`.11`, `.21–.23`), not from the `.100–.200` pool; SSH by key works; password login refused. A node in the pool means its `network-config` didn't apply *(2026-12-20: all four first time, behind upstairs port 7; `cloud-init status: done`; FQDNs correct; `Permission denied (publickey)` with password auth; no names on the UDR yet: they come from the fixed-IP entries in Step 7)*
+- [x] Run README §1.3 on each node and record: model, **revision code (confirms Pi 4 RAM)**, serial, **MAC**, `get_throttled`, temperature
+  - [x] `edge-cp1` · Pi 4 Model B Rev 1.4 · rev `c03114` · RAM **4 GB** (3.7 GiB usable; sticker confirmed) · serial `10000000f3bb03d3` · MAC `e4:5f:01:49:e6:da` · 1000 Mb/s · throttled `0x0` · 34.5 °C
+  - [x] `edge-w1` · Pi 3 Model B+ Rev 1.3 · rev `a020d3` · serial `00000000f594aa7c` · MAC `b8:27:eb:94:aa:7c` · 1000 Mb/s · throttled `0x0` · 34.3 °C
+  - [x] `edge-w2` · Pi 3 Model B Rev 1.2 · rev `a02082` · serial `000000009bf8b25a` · MAC `b8:27:eb:f8:b2:5a` · 100 Mb/s · throttled `0x0` · 38.1 °C
+  - [x] `edge-w3` · Pi 3 Model B Rev 1.2 · rev `a02082` · serial `00000000b6b9dd46` · MAC `b8:27:eb:b9:dd:46` · 100 Mb/s · throttled `0x0` · 37.0 °C
+- [x] Any `get_throttled` ≠ `0x0` → swap cable or port first (README §1.5) *(all `0x0` on the Anker)*
 
-**Gate:** 4 nodes reachable by SSH key; MACs and serials captured.
+**Gate:** 4 nodes reachable by SSH key; MACs and serials captured. ✅ **Met 2026-12-20** (Debian 13, kernel 6.18.65, aarch64 on all four)
 
 ---
 
@@ -294,6 +294,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 - [ ] Inventory from NetBox (or a static `hosts.yml` for now)
 - [ ] `base` + `hardening`: Wi-Fi/BT off, unattended-upgrades, journald volatile, `noatime`, zram, sshd hardening, nftables host firewall, **avahi disabled**
+  - Found at first boot (2026-12-20): an IPv6 link-local address is still on eth0 (NetworkManager `ipv6.method ignore`), so disable IPv6 with sysctl; sshd has `PermitRootLogin without-password` (root is locked, but set `no`); `wlan0` exists but is rfkill-blocked (turn it off in `config.txt`: `dtoverlay=disable-wifi`, `disable-bt`)
 - [ ] `rpi_health`: temperature + throttle logging every 5 min (journald now, Prometheus later). This is the **Pi 4 heatsink tripwire**
 - [ ] `node_exporter`
 - [ ] Second run reports 0 changed (idempotent)
