@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** record the flight feeder fix and plan its rebuild as code
 - **docs(docs):** add the proxmox power-on-after-power-cut fix to the backlog
 - **docs(docs):** note the bitwarden match setting to undo after the dns names
 - **docs(docs):** tick the bitwarden setup
