@@ -1,0 +1,28 @@
+#cloud-config
+# {{ node }}: {{ ansible_managed }} (cloud-init/render.yml). Identity only: Ansible does the rest (README §9.1).
+hostname: {{ node }}
+fqdn: {{ node }}.{{ zone }}
+prefer_fqdn_over_hostname: false
+manage_etc_hosts: true
+timezone: Europe/London
+locale: en_GB.UTF-8
+keyboard:
+  layout: gb
+
+users:
+  - name: {{ admin_user }}
+    groups: [adm, sudo, netdev, gpio, video]
+    shell: /bin/bash
+    lock_passwd: true                 # no password at all: SSH key only
+    sudo: ALL=(ALL) NOPASSWD:ALL      # so Ansible can become root; revisit (CHECKLIST backlog: NOPASSWD decision)
+    ssh_authorized_keys:
+      - {{ ssh_pubkey }}
+
+disable_root: true
+ssh_pwauth: false
+enable_ssh: true                      # Raspberry Pi OS option: start sshd on first boot
+ssh_deletekeys: true                  # fresh host keys per node
+ssh_genkeytypes: [ed25519]
+
+package_update: false                 # updates are Ansible's job (Step 8)
+package_upgrade: false
