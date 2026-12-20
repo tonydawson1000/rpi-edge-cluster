@@ -1,0 +1,266 @@
+---
+# NetBox intent for the edge cluster (CHECKLIST Step 5): site, kit, cabling, VLAN 90, addresses, VIPs.
+# IPs, names and roles come from ../addressing.yml (the one source of intent); this file adds what only
+# NetBox cares about (device types, roles, cabling). Serials and MACs are added at Step 6.
+#
+# Run (from the repo root):
+#   export NETBOX_URL=https://netbox.lab.<domain> NETBOX_TOKEN=...   # token from Bitwarden, never in git
+#   ansible-playbook -i netbox/inventory.yml netbox/netbox-rpi-edge.yml
+# Needs: pip install pynetbox; collections netbox.netbox and community.sops; the age key (secrets/site.yaml).
+# Idempotent: a second run reports 0 changed.
+
+- name: NetBox intent for the RPi edge cluster
+  hosts: localhost
+  gather_facts: false
+
+  vars_files:
+    - ../addressing.yml
+
+  vars:
+    netbox_url: "{{ lookup('ansible.builtin.env', 'NETBOX_URL') }}"
+    netbox_token: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
+    netbox_validate_certs: "{{ lookup('ansible.builtin.env', 'NETBOX_VALIDATE_CERTS', default='true') | bool }}"
+    prefix_len: "{{ cidr.split('/')[1] }}"
+
+    site: {name: Home, slug: home}
+    location: {name: Upstairs office, slug: upstairs-office}
+    tag: {name: edge, slug: edge, color: 2196f3}
+    cluster: {name: edge, type: k3s}
+
+    manufacturers:
+      - {name: Raspberry Pi, slug: raspberry-pi}
+      - {name: Edimax, slug: edimax}
+
+    # model (addressing.yml) -> NetBox device type; eth = the eth0 interface type
+    device_types:
+      Pi 4: {model: Raspberry Pi 4 Model B, slug: rpi-4b, manufacturer: raspberry-pi, eth: 1000base-t}
+      Pi 3B+: {model: Raspberry Pi 3 Model B+, slug: rpi-3b-plus, manufacturer: raspberry-pi, eth: 1000base-t}
+      Pi 3B: {model: Raspberry Pi 3 Model B, slug: rpi-3b, manufacturer: raspberry-pi, eth: 100base-tx}
+    switch_type: {model: ES-5800G V3, slug: edimax-es-5800g-v3, manufacturer: edimax}
+
+    roles:
+      control-plane: {name: k3s control plane, slug: k3s-control-plane, color: 9c27b0}
+      worker: {name: k3s worker, slug: k3s-worker, color: 4caf50}
+      switch: {name: Switch, slug: switch, color: 607d8b}
+
+    # Unmanaged, so NetBox is the only record of it (README §4). Port map: README §4.3.
+    switch:
+      name: edge-sw1
+      ports: 8
+      cabling: {edge-cp1: 8, edge-w1: 7, edge-w2: 6, edge-w3: 5}
+      uplink_port: 1   # -> upstairs UniFi switch port 7; cabled in NetBox once that switch is recorded
+
+    # VIP role: keepalived = VRRP; kube-vip = a plain VIP
+    vip_roles: {k3s-api: vip, edge-dns: vrrp}
+
+  module_defaults:
+    group/netbox.netbox.netbox:
+      netbox_url: "{{ netbox_url }}"
+      netbox_token: "{{ netbox_token }}"
+      validate_certs: "{{ netbox_validate_certs }}"
+
+  pre_tasks:
+    - name: Check the NetBox connection settings
+      ansible.builtin.assert:
+        that: [netbox_url | length > 0, netbox_token | length > 0]
+        fail_msg: Set NETBOX_URL and NETBOX_TOKEN (the token lives in Bitwarden).
+
+    - name: Load the base domain (SOPS-encrypted, never plaintext in this public repo)
+      community.sops.load_vars:
+        file: ../secrets/site.yaml
+
+    - name: Build the zone name
+      ansible.builtin.set_fact:
+        zone: "{{ dns_zone }}.{{ base_domain }}"
+
+  tasks:
+    - name: Site
+      netbox.netbox.netbox_site:
+        data: {name: "{{ site.name }}", slug: "{{ site.slug }}", status: active}
+
+    - name: Location
+      netbox.netbox.netbox_location:
+        data: {name: "{{ location.name }}", slug: "{{ location.slug }}", site: "{{ site.slug }}"}
+
+    - name: Tag
+      netbox.netbox.netbox_tag:
+        data: "{{ tag }}"
+
+    - name: Manufacturers
+      netbox.netbox.netbox_manufacturer:
+        data: "{{ item }}"
+      loop: "{{ manufacturers }}"
+
+    - name: Device types
+      netbox.netbox.netbox_device_type:
+        data:
+          model: "{{ item.model }}"
+          slug: "{{ item.slug }}"
+          manufacturer: "{{ item.manufacturer }}"
+          u_height: 0
+      loop: "{{ device_types.values() | list + [switch_type] }}"
+      loop_control: {label: "{{ item.model }}"}
+
+    - name: Device roles
+      netbox.netbox.netbox_device_role:
+        data: "{{ item }}"
+      loop: "{{ roles.values() | list }}"
+      loop_control: {label: "{{ item.name }}"}
+
+    - name: Cluster type
+      netbox.netbox.netbox_cluster_type:
+        data: {name: "{{ cluster.type }}", slug: "{{ cluster.type }}"}
+
+    - name: Cluster
+      netbox.netbox.netbox_cluster:
+        data:
+          name: "{{ cluster.name }}"
+          cluster_type: "{{ cluster.type }}"
+          scope_type: dcim.site
+          scope: "{{ site.slug }}"
+          tags: ["{{ tag.slug }}"]
+
+    - name: VLAN
+      netbox.netbox.netbox_vlan:
+        data:
+          vid: "{{ vlan }}"
+          name: RPi Cluster
+          site: "{{ site.slug }}"
+          status: active
+          tags: ["{{ tag.slug }}"]
+
+    - name: Prefix
+      netbox.netbox.netbox_prefix:
+        data:
+          prefix: "{{ cidr }}"
+          vlan: {vid: "{{ vlan }}", site: "{{ site.slug }}"}
+          scope_type: dcim.site
+          scope: "{{ site.slug }}"
+          status: active
+          description: Edge cluster (VLAN {{ vlan }}), gateway {{ gateway }}
+          tags: ["{{ tag.slug }}"]
+
+    - name: Gateway address
+      netbox.netbox.netbox_ip_address:
+        data:
+          address: "{{ gateway }}/{{ prefix_len }}"
+          status: active
+          description: UDR gateway
+          tags: ["{{ tag.slug }}"]
+
+    - name: Switch
+      netbox.netbox.netbox_device:
+        data:
+          name: "{{ switch.name }}"
+          device_type: "{{ switch_type.slug }}"
+          role: "{{ roles.switch.slug }}"
+          site: "{{ site.slug }}"
+          location: "{{ location.slug }}"
+          status: active
+          description: Unmanaged; VLAN {{ vlan }} only via the upstairs UniFi port 7
+          tags: ["{{ tag.slug }}"]
+
+    - name: Switch ports
+      netbox.netbox.netbox_device_interface:
+        data:
+          device: "{{ switch.name }}"
+          name: port{{ item }}
+          type: 1000base-t
+          description: "{{ 'uplink to upstairs UniFi switch port 7' if item == switch.uplink_port else '' }}"
+      loop: "{{ range(1, switch.ports + 1) | list }}"
+
+    - name: Nodes
+      netbox.netbox.netbox_device:
+        data:
+          name: "{{ item.key }}"
+          device_type: "{{ device_types[item.value.model].slug }}"
+          role: "{{ roles[item.value.role].slug }}"
+          site: "{{ site.slug }}"
+          location: "{{ location.slug }}"
+          cluster: "{{ cluster.name }}"
+          status: planned
+          tags: ["{{ tag.slug }}"]
+      loop: "{{ nodes | dict2items }}"
+      loop_control: {label: "{{ item.key }}"}
+
+    - name: Node eth0 interfaces
+      netbox.netbox.netbox_device_interface:
+        data:
+          device: "{{ item.key }}"
+          name: eth0
+          type: "{{ device_types[item.value.model].eth }}"
+          mode: access
+          untagged_vlan: {vid: "{{ vlan }}", site: "{{ site.slug }}"}
+      loop: "{{ nodes | dict2items }}"
+      loop_control: {label: "{{ item.key }}"}
+
+    - name: Node addresses
+      netbox.netbox.netbox_ip_address:
+        data:
+          address: "{{ item.value.ip }}/{{ prefix_len }}"
+          dns_name: "{{ item.key }}.{{ zone }}"
+          status: reserved
+          assigned_object: {device: "{{ item.key }}", name: eth0}
+          tags: ["{{ tag.slug }}"]
+      loop: "{{ nodes | dict2items }}"
+      loop_control: {label: "{{ item.key }} {{ item.value.ip }}"}
+
+    - name: Node primary addresses
+      netbox.netbox.netbox_device:
+        data:
+          name: "{{ item.key }}"
+          primary_ip4: {address: "{{ item.value.ip }}/{{ prefix_len }}"}
+      loop: "{{ nodes | dict2items }}"
+      loop_control: {label: "{{ item.key }}"}
+
+    - name: Cables, node eth0 to the switch
+      netbox.netbox.netbox_cable:
+        data:
+          termination_a_type: dcim.interface
+          termination_a: {device: "{{ item.key }}", name: eth0}
+          termination_b_type: dcim.interface
+          termination_b: {device: "{{ switch.name }}", name: "port{{ item.value }}"}
+          status: connected
+      loop: "{{ switch.cabling | dict2items }}"
+      loop_control: {label: "{{ item.key }} -> port{{ item.value }}"}
+
+    - name: Service VIPs
+      netbox.netbox.netbox_ip_address:
+        data:
+          address: "{{ item.value.ip }}/{{ prefix_len }}"
+          dns_name: "{{ item.value.names[0] }}.{{ zone }}"
+          role: "{{ vip_roles[item.key] }}"
+          status: reserved   # NetBox has no "planned" for addresses; active once the VIP serves
+          description: >-
+            {{ item.key }}: {{ item.value.note }}{{ '; also ' ~ (item.value.names[1:] | join(', ')) if item.value.names | length > 1 else '' }}
+          tags: ["{{ tag.slug }}"]
+      loop: "{{ vips | dict2items }}"
+      loop_control: {label: "{{ item.value.names[0] }} {{ item.value.ip }}"}
+
+    # The collection has no ip-range module, so these use the REST API directly (GET, then POST if missing).
+    - name: Look up the IP ranges
+      ansible.builtin.uri:
+        url: "{{ netbox_url }}/api/ipam/ip-ranges/?start_address={{ item.value.start }}/{{ prefix_len }}"
+        headers: {Authorization: "Token {{ netbox_token }}", Accept: application/json}
+        validate_certs: "{{ netbox_validate_certs }}"
+      register: ranges
+      loop: "{{ {'DHCP pool (UDR)': dhcp_pool, 'k3s LoadBalancer pool': loadbalancer_pool} | dict2items }}"
+      loop_control: {label: "{{ item.key }}"}
+
+    - name: Create the missing IP ranges
+      ansible.builtin.uri:
+        url: "{{ netbox_url }}/api/ipam/ip-ranges/"
+        method: POST
+        status_code: 201
+        body_format: json
+        body:
+          start_address: "{{ item.item.value.start }}/{{ prefix_len }}"
+          end_address: "{{ item.item.value.end }}/{{ prefix_len }}"
+          status: active
+          description: "{{ item.item.key }}"
+        headers: {Authorization: "Token {{ netbox_token }}", Accept: application/json}
+        validate_certs: "{{ netbox_validate_certs }}"
+      changed_when: true
+      when: item.json.count == 0
+      loop: "{{ ranges.results }}"
+      loop_control: {label: "{{ item.item.key }}"}
