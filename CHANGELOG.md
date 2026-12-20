@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(secrets):** add the sops rules, the vlan 90 addressing file and a canary secret
 - **docs(docs):** record the flight feeder fix and plan its rebuild as code
 - **docs(docs):** add the proxmox power-on-after-power-cut fix to the backlog
 - **docs(docs):** note the bitwarden match setting to undo after the dns names

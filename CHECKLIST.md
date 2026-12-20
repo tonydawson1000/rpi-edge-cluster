@@ -236,10 +236,11 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 ## Step 5 — Addressing & inventory as code (1 evening)
 
 - [ ] Fill `netbox/netbox-rpi-edge.yml` → set `site`; serials/MACs come in Step 6
-- [ ] Record the VLAN 90 plan (PREREQUISITES §6) in **one addressing file** in git: `edge-cp1` `.11`, `edge-w1–w3` `.21–.23`, DNS/NTP VIP `.53`, LB pool `.240–.254`, k3s API VIP `.10` reserved
+- [x] Record the VLAN 90 plan (PREREQUISITES §6) in **one addressing file** in git (`addressing.yml`, 2026-12-20): `edge-cp1` `.11`, `edge-w1–w3` `.21–.23`, DNS/NTP VIP `.53`, LB pool `.240–.254`, k3s API VIP `.10` reserved
 - [ ] Names: `edge-cp1.edge.lab.<your-domain>` etc. (Step 3), rendered from the same file
 - [ ] Run the NetBox playbook (if NetBox exists); otherwise commit the YAML and move on
-- [ ] Generate an `age` key for SOPS; back up the private key in Bitwarden (a Secure note); add `.sops.yaml` (age **public** key as recipient) to `rpi-edge-cluster` (the `gitleaks` and SOPS pre-commit hooks are already in place)
+- [x] Generate an `age` key for SOPS; back up the private key in Bitwarden (a Secure note); add `.sops.yaml` (age **public** key as recipient) to `rpi-edge-cluster` (the `gitleaks` and SOPS pre-commit hooks are already in place) *(done 2026-12-20: a post-quantum `age1pq1…` key, age 1.4 / sops 3.13; `SOPS_AGE_KEY_FILE` set in `~/.zshrc` because sops on macOS looks in `~/Library/Application Support` by default)*
+  - [ ] Round trip: on the Mac, `sops -d gitops/secrets/sops-canary.yaml` prints the canary value (the file was encrypted without the private key)
 
 **Gate:** intended state for VLAN 90 exists in git.
 
@@ -316,7 +317,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 - [ ] `k3s_server` on cp1 (`--disable traefik`, system-reserved), `k3s_agent` on W1–W3
 - [ ] Kubeconfig merged as context `kedge`; `kubectl --context kedge get nodes` → 4 Ready
-- [ ] Flux over **anonymous HTTPS** (public repo: no deploy key, no token): `flux install`, then a `GitRepository` → `https://github.com/tonydawson1000/rpi-edge-cluster` (branch `main`, no `secretRef`) and a `Kustomization` → `./gitops/clusters/edge` with SOPS decryption; age private key given to Flux as the `sops-age` Secret
+- [ ] Flux over **anonymous HTTPS** (public repo: no deploy key, no token): `flux install`, then a `GitRepository` → `https://github.com/tonydawson1000/rpi-edge-cluster` (branch `main`, no `secretRef`) and a `Kustomization` → `./gitops/clusters/edge` with SOPS decryption; age private key given to Flux as the `sops-age` Secret. ⚠️ The key is a post-quantum `age1pq1…` key: check that Flux's kustomize-controller can decrypt it (the `sops-canary` Secret appears in `flux-system`). If it can't, add a second, classic X25519 `age1…` recipient for the cluster to `.sops.yaml` and `sops updatekeys` the files
 - [ ] Commit a test change → Flux applies it; hand-edit the cluster → Flux reverts it
 
 **Gate:** cluster healthy; Git is the only way changes get in.

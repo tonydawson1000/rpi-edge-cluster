@@ -1,0 +1,36 @@
+# VLAN 90 addressing: the one source of intent for the edge (CHECKLIST Step 5, PREREQUISITES-network.md §6).
+# Feeds: cloud-init network-config (static IP on the host), home-iac-udr (a matching UDR fixed-IP entry),
+# NetBox, and the DNS records (Pi-hole now, the edge zone later).
+#
+# Names: <host>.<dns_zone>.<base domain>. The base domain is NOT here: it stays out of plaintext in this
+# public repo and is rendered from a SOPS-encrypted value. MACs and serials are added at Step 6.
+vlan: 90
+cidr: 10.25.90.0/24
+gateway: 10.25.90.1
+dns_zone: edge.lab
+resolvers: [pihole]          # host resolvers until Step 9 (never the node's own cluster)
+
+dhcp_pool:                   # existing UDR pool: nothing static lives in it
+  start: 10.25.90.100
+  end: 10.25.90.200
+
+nodes:
+  edge-cp1: {ip: 10.25.90.11, role: control-plane, model: Pi 4}
+  edge-w1: {ip: 10.25.90.21, role: worker, model: Pi 3B+}
+  edge-w2: {ip: 10.25.90.22, role: worker, model: Pi 3B}
+  edge-w3: {ip: 10.25.90.23, role: worker, model: Pi 3B}
+
+vips:
+  k3s-api: {ip: 10.25.90.10, status: reserved, note: only if the control plane goes HA (kube-vip)}
+  edge-dns: {ip: 10.25.90.53, status: planned, note: DNS + NTP VIP, keepalived on edge-w1/edge-w2}
+
+loadbalancer_pool:           # k3s LoadBalancer services (MetalLB/klipper)
+  start: 10.25.90.240
+  end: 10.25.90.254
+
+blocks:                      # the rest of the plan, so new kit lands in the right place
+  network_kit: 10.25.90.2-10.25.90.9
+  control_plane: 10.25.90.11-10.25.90.19
+  workers: 10.25.90.21-10.25.90.29
+  future_groups: 10.25.90.30-10.25.90.49
+  service_vips: 10.25.90.50-10.25.90.59
