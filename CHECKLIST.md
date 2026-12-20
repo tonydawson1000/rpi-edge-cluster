@@ -249,8 +249,8 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 6 — Flash & first boot (🔌 1 evening)
 
-- [ ] Render cloud-init per node: `HOSTNAME=edge-cp1 DOMAIN=<Step 3> SSH_PUBKEY=…` → `user-data` (README §9.2)
-- [ ] Render `network-config` per node with its **static IP** from the addressing file (`/24`, gateway `.1`, DNS = Pi-hole for now). Static from first boot, so no DHCP step
+- [ ] Render cloud-init per node: `make cloud-init` → `build/cloud-init/<node>/` (`user-data`, `network-config`, `meta-data`; admin user `tdawson`, the homelab key, the static IP, the domain from `secrets/site.yaml`)
+- [ ] Render `network-config` per node with its **static IP** from the addressing file (`/24`, gateway `.1`, DNS = Pi-hole for now). Static from first boot, so no DHCP step *(templates and `cloud-init/render.yml` added 2026-12-20)*
 - [ ] Pi 4 only: update the EEPROM bootloader first (Imager → Misc utility → Bootloader) using `cp1`'s card, then re-flash that card
 - [ ] Flash Raspberry Pi OS **Lite 64-bit** (Trixie) to each card; copy `user-data`, `network-config`, `meta-data` onto bootfs
 - [ ] Plug Edimax **port 1** → upstairs switch **port 7**. Insert cards. Plug the Anker into the wall

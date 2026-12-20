@@ -1,0 +1,60 @@
+---
+# Render the first-boot cloud-init files for every node (or NODE=edge-w2) into build/cloud-init/<node>/.
+# Output is git-ignored: it holds the real domain. Copy the three files onto the card's boot partition.
+#   make cloud-init            # all four
+#   make cloud-init NODE=edge-w2
+- name: Render cloud-init for the edge nodes
+  hosts: localhost
+  gather_facts: false
+
+  vars_files:
+    - ../addressing.yml
+
+  vars:
+    admin_user: tdawson
+    ssh_pubkey_file: "{{ lookup('ansible.builtin.env', 'SSH_PUBKEY_FILE', default='~/.ssh/id_ed25519_homelab.pub') }}"
+    only_node: "{{ lookup('ansible.builtin.env', 'NODE') }}"
+    prefix_len: "{{ cidr.split('/')[1] }}"
+    out_dir: "{{ playbook_dir }}/../build/cloud-init"
+    render_stamp: "{{ lookup('ansible.builtin.pipe', 'date +%Y%m%d%H%M') }}"
+    ansible_managed: "Rendered from git; do not edit by hand"
+
+  pre_tasks:
+    - name: Load the base domain (SOPS; tests can pass -e base_domain=example.org instead)
+      community.sops.load_vars:
+        file: ../secrets/site.yaml
+      when: base_domain is not defined
+
+    - name: Pick the nodes and read the SSH public key
+      ansible.builtin.set_fact:
+        zone: "{{ dns_zone }}.{{ base_domain }}"
+        targets: "{{ nodes | dict2items | selectattr('key', 'in', [only_node] if only_node else nodes.keys()) | list }}"
+        ssh_pubkey: "{{ lookup('ansible.builtin.file', ssh_pubkey_file | expanduser) }}"
+
+    - name: Check the inputs
+      ansible.builtin.assert:
+        that:
+          - targets | length > 0
+          - ssh_pubkey is match('^ssh-(ed25519|rsa) ')
+          - "'PRIVATE' not in ssh_pubkey"
+        fail_msg: Unknown NODE, or SSH_PUBKEY_FILE is not a public key.
+
+  tasks:
+    - name: Output folders
+      ansible.builtin.file:
+        path: "{{ out_dir }}/{{ item.key }}"
+        state: directory
+        mode: "0700"
+      loop: "{{ targets }}"
+      loop_control: {label: "{{ item.key }}"}
+
+    - name: Render user-data, network-config, meta-data
+      ansible.builtin.template:
+        src: "{{ item.1 }}.j2"
+        dest: "{{ out_dir }}/{{ item.0.key }}/{{ item.1 }}"
+        mode: "0600"
+      vars:
+        node: "{{ item.0.key }}"
+        ip: "{{ item.0.value.ip }}"
+      loop: "{{ targets | product(['user-data', 'network-config', 'meta-data']) | list }}"
+      loop_control: {label: "{{ item.0.key }}/{{ item.1 }}"}

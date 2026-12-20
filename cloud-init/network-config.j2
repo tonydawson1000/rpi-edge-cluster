@@ -1,0 +1,17 @@
+# {{ node }}: {{ ansible_managed }}. Static IP from addressing.yml; wired only, IPv4 only (IPv6 off everywhere).
+network:
+  version: 2
+  renderer: NetworkManager
+  ethernets:
+    eth0:
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      addresses: [{{ ip }}/{{ prefix_len }}]
+      routes:
+        - to: default
+          via: {{ gateway }}
+      nameservers:
+        addresses: {{ resolvers | to_json }}
+        search: [{{ zone }}]
