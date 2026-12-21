@@ -1,0 +1,5 @@
+# Tier 0 nodes take time from the internet; every other node takes it from both Tier 0 nodes
+# (their own IPs, not the VIP: NTP wants independent sources) with the pool as a fallback.
+chrony_upstream_pool: uk.pool.ntp.org
+chrony_is_server: "{{ inventory_hostname in groups['edge_tier0'] }}"
+chrony_allow: "{{ tier0_client_cidrs }}"

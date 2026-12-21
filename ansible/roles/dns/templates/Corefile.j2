@@ -1,0 +1,17 @@
+# Managed by Ansible (dns). Authoritative only: names outside these two zones get REFUSED.
+{{ dns_zone }}:53 {
+    file /etc/coredns/zones/{{ dns_zone }}.zone {
+        reload 30s
+    }
+    errors
+    prometheus {{ coredns_metrics }}
+    health {{ coredns_health }}
+}
+
+{{ dns_reverse_zone }}:53 {
+    file /etc/coredns/zones/{{ dns_reverse_zone }}.zone {
+        reload 30s
+    }
+    errors
+    prometheus {{ coredns_metrics }}
+}

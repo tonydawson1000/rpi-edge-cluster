@@ -1,4 +1,4 @@
-# The one playbook (CHECKLIST Step 8 onwards). Run from the repo root with `make baseline`.
+# The one playbook (CHECKLIST Step 8 onwards): host baseline + time on every node, then Tier 0 DNS. Run from the repo root with `make baseline`.
 # One node at a time: each node is changed, rebooted if needed and checked before the next starts.
 - name: Edge host baseline
   hosts: edge
@@ -25,6 +25,7 @@
     - {role: hardening, tags: [hardening]}
     - {role: node_exporter, tags: [node_exporter]}
     - {role: rpi_health, tags: [rpi_health]}
+    - {role: chrony, tags: [chrony, tier0]}
 
   post_tasks:
     - name: Apply pending changes
@@ -82,3 +83,32 @@
               - "'zram' in edge_verify.stdout"
             fail_msg: "{{ edge_verify.stdout_lines }}"
             success_msg: "{{ edge_verify.stdout_lines }}"
+
+# Tier 0 (Step 9): CoreDNS + the keepalived VIP on edge-w1/edge-w2, one node at a time so the VIP always
+# has a home. Needs the base domain: from SOPS (secrets/site.yaml, your age key) or -e base_domain=...
+- name: Tier 0 DNS and the VIP
+  hosts: edge_tier0
+  serial: 1
+  tags: [tier0]
+
+  pre_tasks:
+    - name: Read the addressing file
+      ansible.builtin.include_vars:
+        file: ../addressing.yml
+        name: addressing
+      tags: [always]
+
+  roles:
+    - {role: dns, tags: [dns]}
+    - {role: keepalived, tags: [keepalived]}
+
+  post_tasks:
+    - name: Check the VIP answers (from this node)
+      ansible.builtin.command: dig +short +time=2 @{{ keepalived_vip }} {{ addressing.vips['edge-dns'].names[0] }}.{{ dns_zone }} A
+      register: tier0_vip
+      changed_when: false
+      until: tier0_vip.stdout == keepalived_vip
+      retries: 10                       # keepalived takes a few seconds to claim the VIP
+      delay: 2
+      when: not ansible_check_mode
+      tags: [always]

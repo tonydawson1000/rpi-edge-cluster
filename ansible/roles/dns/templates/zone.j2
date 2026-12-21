@@ -1,0 +1,10 @@
+; Managed by Ansible (dns), generated from addressing.yml. Don't edit on the node.
+$ORIGIN {{ item.zone }}.
+$TTL {{ dns_ttl }}
+@ IN SOA {{ addressing.vips['edge-dns'].names[0] }}.{{ dns_zone }}. hostmaster.{{ dns_zone }}. (
+    {{ (item.records | hash('sha1'))[:7] | int(base=16) }} ; serial (hash of the records)
+    3600 ; refresh
+    600 ; retry
+    604800 ; expire
+    300 ) ; negative TTL
+{{ item.records }}

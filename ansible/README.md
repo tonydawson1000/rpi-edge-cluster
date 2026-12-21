@@ -6,8 +6,8 @@ Host configuration, Tier 0 (DNS, NTP) and k3s.
   `../addressing.yml` before it changes anything.
 - `inventory/group_vars/edge.yml`: SSH user and key, and which networks may reach the hosts.
 - `site.yml`: the one playbook. One node at a time (`serial: 1`): change, reboot if needed, verify.
-- `roles/`: `base`, `hardening`, `node_exporter`, `rpi_health` (Step 8); `chrony`, `dns`, `keepalived`,
-  `k3s_server`, `k3s_agent` to come.
+- `roles/`: `base`, `hardening`, `node_exporter`, `rpi_health` (Step 8); `chrony`, `dns`, `keepalived`
+  (Step 9); `k3s_server`, `k3s_agent` to come.
 
 Encrypted variables go under `ansible/secrets/` (SOPS, see `CONTRIBUTING.md`).
 
@@ -20,7 +20,11 @@ make baseline LIMIT=edge-w3 CHECK=1   # dry run with diffs on one node
 make baseline LIMIT=edge-w3           # apply to one node
 make baseline                         # all nodes, one at a time
 make baseline UPGRADE=1               # plus a full apt upgrade (reboots if the kernel changed)
+make baseline TAGS=tier0              # only time + Tier 0 DNS
 ```
+
+The Tier 0 play reads the base domain from `secrets/site.yaml` (SOPS), so run it where your age key is.
+To test without the key: `cd ansible && ansible-playbook site.yml -e base_domain=example.org`.
 
 A second run must report `changed=0`.
 
@@ -50,4 +54,24 @@ VLAN 90; `:9100` also from HomeLab (`metrics_cidrs`). Later steps add their port
 ssh edge-cp1 journalctl -t rpi-health -n 12          # the last hour
 ssh edge-cp1 journalctl -t rpi-health -p warning     # only problems
 curl -s http://10.25.90.11:9100/metrics | grep ^rpi_
+```
+
+## Tier 0: DNS and NTP (Step 9)
+
+Plain host services on `edge-w1` and `edge-w2` (group `edge_tier0`), not k3s, so they keep working when
+the cluster is down.
+
+| Role | Where | Does |
+|---|---|---|
+| `chrony` | all nodes | Tier 0 nodes: time from `uk.pool.ntp.org` and each other, served to VLAN 90, Home, HomeLab and Pi-hole (stratum 10 orphan if upstream is lost). Other nodes: both Tier 0 nodes (their own IPs) plus the pool |
+| `dns` | Tier 0 | CoreDNS (pinned upstream release, sha256 checked), **authoritative only** for `edge.lab.<domain>` and `90.25.10.in-addr.arpa`; anything else gets `REFUSED` (Pi-hole is the resolver). Zones generated from `addressing.yml`; the SOA serial is a hash of the records |
+| `keepalived` | Tier 0 | VIP `10.25.90.53` (`dns`, `ntp`), unicast VRRP, held by edge-w1 (priority 150) while CoreDNS answers and chrony runs, else edge-w2. Uses the node's own MAC, so the switch port MAC lock still holds |
+
+Node resolvers stay on Pi-hole (a node never depends on its own cluster to resolve).
+
+```bash
+ssh edge-w2 dig +short @10.25.90.53 edge-cp1.edge.lab.<domain>   # 10.25.90.11
+ssh edge-w2 dig +short @10.25.90.53 -x 10.25.90.11              # edge-cp1.edge.lab.<domain>.
+ssh edge-cp1 chronyc -n sources                                  # .21 and .22 listed
+ssh edge-w1 ip -br -4 addr show eth0                             # .53 on the VIP holder
 ```
