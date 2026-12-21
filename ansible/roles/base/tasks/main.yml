@@ -1,0 +1,75 @@
+- name: Refresh the apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Full upgrade (only when asked)
+  ansible.builtin.apt:
+    upgrade: full
+    autoremove: true
+  when: base_upgrade | bool
+  tags: [upgrade]
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    install_recommends: false
+
+- name: Turn on the daily apt timers for unattended-upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      // Managed by Ansible (base)
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+- name: Unattended-upgrades policy (Debian security only, never reboot by itself)
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-edge
+    mode: "0644"
+    content: |
+      // Managed by Ansible (base). Adds to 50unattended-upgrades, which already allows Debian-Security.
+      // Raspberry Pi archive updates (kernel, firmware) stay manual: make baseline UPGRADE=1.
+      // Reboots are planned (one node at a time), never automatic.
+      Unattended-Upgrade::Automatic-Reboot "false";
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+      Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+
+- name: Journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Journald stays in RAM with a size cap
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/50-edge.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (base). Pi OS already sets Storage=volatile; pinned here so it can't drift.
+      [Journal]
+      Storage=volatile
+      RuntimeMaxUse={{ base_journald_runtime_max_use }}
+  notify: Restart journald
+
+- name: Check the root filesystem is mounted noatime (Pi OS default)
+  ansible.builtin.assert:
+    that: "'noatime' in (ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | first).options"
+    fail_msg: "/ is not mounted noatime: fix /etc/fstab"
+    quiet: true
+
+- name: Read active swap
+  ansible.builtin.command: cat /proc/swaps
+  register: base_swaps
+  changed_when: false
+  check_mode: false
+
+- name: Check swap is zram (Pi OS rpi-swap), not a file on the SD card
+  ansible.builtin.assert:
+    that:
+      - "'zram' in base_swaps.stdout"
+      - "'/var/swap' not in base_swaps.stdout"
+    fail_msg: "expected zram swap only: {{ base_swaps.stdout }}"
+    quiet: true

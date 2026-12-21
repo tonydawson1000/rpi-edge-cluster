@@ -1,0 +1,12 @@
+# Managed by Ansible (rpi_health)
+[Unit]
+Description=Log Raspberry Pi temperature, throttling and voltage
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rpi-health
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths={{ rpi_health_textfile_dir }}

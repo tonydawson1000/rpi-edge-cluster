@@ -1,0 +1,30 @@
+# Debian's package: signed, security-updated with the OS, runs as the prometheus user, hardened unit.
+- name: Install node_exporter (without the extra collector timers)
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    install_recommends: false
+
+- name: Textfile collector directory
+  ansible.builtin.file:
+    path: "{{ node_exporter_textfile_dir }}"
+    state: directory
+    owner: prometheus
+    group: prometheus
+    mode: "0755"
+  ignore_errors: "{{ ansible_check_mode }}"   # the prometheus user arrives with the package
+
+- name: node_exporter flags
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus-node-exporter
+    mode: "0644"
+    content: |
+      # Managed by Ansible (node_exporter)
+      ARGS="--web.listen-address={{ node_exporter_listen }} --collector.textfile.directory={{ node_exporter_textfile_dir }}{% for c in node_exporter_disabled_collectors %} --no-collector.{{ c }}{% endfor %}"
+  notify: Restart node_exporter
+
+- name: node_exporter runs and starts at boot
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"   # in a dry run the package isn't installed yet

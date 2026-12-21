@@ -1,7 +1,7 @@
 # rpi-edge-cluster: single entry point. Run `make help` for targets.
 
 .DEFAULT_GOAL := help
-.PHONY: help hooks changelog changelog-check git-host-settings lint cloud-init
+.PHONY: help hooks changelog changelog-check git-host-settings lint cloud-init baseline
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "Usage: make <target>\n\n"} \
@@ -27,3 +27,7 @@ lint: ## Run every pre-commit hook against all files
 ## ---- Build ----------------------------------------------------------------
 cloud-init: ## Render first-boot files into build/cloud-init/<node>/ (NODE=edge-w2 for one; needs the age key)
 	@NODE=$(NODE) ansible-playbook -i localhost, -c local cloud-init/render.yml
+
+## ---- Hosts ----------------------------------------------------------------
+baseline: ## Apply the host baseline (LIMIT=edge-w3 for one node, CHECK=1 dry run, UPGRADE=1 full apt upgrade)
+	@cd ansible && ansible-playbook site.yml $(if $(LIMIT),--limit $(LIMIT)) $(if $(CHECK),--check --diff) $(if $(UPGRADE),-e base_upgrade=true)

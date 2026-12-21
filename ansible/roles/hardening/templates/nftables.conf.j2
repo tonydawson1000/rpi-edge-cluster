@@ -1,0 +1,40 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible (hardening). Host firewall for {{ inventory_hostname }}.
+#
+# Deliberately NO "flush ruleset": k3s (Step 10) keeps its own tables, and a full flush would wipe them.
+# Only the edge_host table is replaced, atomically. Never `systemctl stop nftables`: its stop action
+# flushes everything. To open the host for a test: `nft delete table inet edge_host`.
+
+table inet edge_host
+delete table inet edge_host
+
+table inet edge_host {
+  set ssh_sources {
+    type ipv4_addr; flags interval
+    elements = { {{ hardening_fw_ssh_sources | join(', ') }} }
+  }
+
+  set metrics_sources {
+    type ipv4_addr; flags interval
+    elements = { {{ hardening_fw_metrics_sources | join(', ') }} }
+  }
+
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    iif "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+    ip protocol icmp accept
+
+    tcp dport 22 ip saddr @ssh_sources accept
+    tcp dport 9100 ip saddr @metrics_sources accept   # node_exporter
+{% for rule in hardening_fw_extra_rules %}
+    {{ rule }}
+{% endfor %}
+
+    meta pkttype { broadcast, multicast } counter drop   # UDR discovery etc.: drop without logging
+    limit rate 6/minute counter log prefix "edge-host-drop: " level info
+    counter
+  }
+}

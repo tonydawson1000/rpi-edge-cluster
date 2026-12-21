@@ -1,0 +1,17 @@
+# Services the edge nodes don't need. Masked (not purged), so a rebuild or `systemctl unmask` undoes it.
+hardening_masked_units:
+  - avahi-daemon.service
+  - avahi-daemon.socket
+  - bluetooth.service
+  - hciuart.service
+  - wpa_supplicant.service
+  - ModemManager.service
+
+hardening_config_txt: /boot/firmware/config.txt
+hardening_ssh_allow_users: ["{{ ansible_user }}"]
+
+# Host firewall (nftables, own table, input only). Later steps add their ports here, e.g. Step 9 DNS/NTP
+# and Step 10 k3s (6443, 10250, 8472/udp from edge_cidr).
+hardening_fw_ssh_sources: "{{ admin_cidrs + [edge_cidr] }}"
+hardening_fw_metrics_sources: "{{ admin_cidrs + metrics_cidrs + [edge_cidr] }}"
+hardening_fw_extra_rules: []           # list of nft rule strings, e.g. "ip saddr 10.25.90.0/24 tcp dport 6443 accept"

@@ -268,14 +268,15 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 7 — Lock it to the known MACs (🌐 30 min)
 
-- [ ] `home-iac-udr`: **reserve** the static IPs: a `unifi_user` fixed-IP entry per node (MAC → `.11`, `.21–.23`, named `edge-cp1` etc.), so the UDR shows the names and never hands those IPs out
-- [ ] **UDR tidy-up** (found via API 2026-12-16; recheck once the MACs are known):
-  - [ ] No old UDR client entries match the 4 Pis' Raspberry Pi MAC prefixes (they were likely forgotten); confirm against the real MACs from Step 6 and remove any stale names or fixed IPs
-  - [ ] Two stale fixed IPs sit **inside the VLAN 90 dynamic pool**: the spare RPi-4's (last seen July) and an old Proxmox host entry (that host now lives on HomeLab). Remove both (the RPi-4 gets a new home per the Backlog)
-  - [ ] UDR local DNS records: none today; keep it that way (Pi-hole owns local DNS)
-- [ ] Port 7 profile: `port_security_enabled = true` + the 4 MACs
+- [x] `home-iac-udr`: **reserve** the static IPs: a `unifi_user` fixed-IP entry per node (MAC → `.11`, `.21–.23`, named `edge-cp1` etc.), so the UDR shows the names and never hands those IPs out
+- [x] **UDR tidy-up** (found via API 2026-12-16; recheck once the MACs are known):
+  - [x] No old UDR client entries match the 4 Pis' Raspberry Pi MAC prefixes (they were likely forgotten); confirm against the real MACs from Step 6 and remove any stale names or fixed IPs
+  - [x] Two stale fixed IPs sit **inside the VLAN 90 dynamic pool**: the spare RPi-4's (last seen July) and an old Proxmox host entry (that host now lives on HomeLab). Remove both (the RPi-4 gets a new home per the Backlog)
+  - [x] UDR local DNS records: none today; keep it that way (Pi-hole owns local DNS)
+- [x] Port 7 profile: `port_security_enabled = true` + the 4 MACs (home-iac-udr #19, applied 2026-12-20)
 - [ ] NetBox: serials, MACs, IPs, cables → status `active`
-- [ ] Reboot all 4 → each comes back on its static IP and shows by name in the UDR. Test: a laptop plugged into a spare Edimax port gets **no** connectivity
+- [x] Reboot all 4 → each comes back on its static IP and shows by name in the UDR (passed 2026-12-20)
+- [ ] Test: a laptop (personal, never the work one) plugged into a spare Edimax port gets **no** connectivity
 
 **Gate:** only the 4 Pis can use port 7; addresses are fixed; NetBox matches reality.
 
@@ -292,14 +293,16 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 8 — Host baseline with Ansible (🔌 2 evenings)
 
-- [ ] Inventory from NetBox (or a static `hosts.yml` for now)
-- [ ] `base` + `hardening`: Wi-Fi/BT off, unattended-upgrades, journald volatile, `noatime`, zram, sshd hardening, nftables host firewall, **avahi disabled**
-  - Found at first boot (2026-12-20): an IPv6 link-local address is still on eth0 (NetworkManager `ipv6.method ignore`), so disable IPv6 with sysctl; sshd has `PermitRootLogin without-password` (root is locked, but set `no`); `wlan0` exists but is rfkill-blocked (turn it off in `config.txt`: `dtoverlay=disable-wifi`, `disable-bt`)
-- [ ] `rpi_health`: temperature + throttle logging every 5 min (journald now, Prometheus later). This is the **Pi 4 heatsink tripwire**
-- [ ] `node_exporter`
-- [ ] Second run reports 0 changed (idempotent)
+- [x] Inventory from NetBox (or a static `hosts.yml` for now): static `ansible/inventory/hosts.yml`, checked against `addressing.yml` on every run
+- [x] `base` + `hardening`: Wi-Fi/BT off, unattended-upgrades, journald volatile, `noatime`, zram, sshd hardening, nftables host firewall, **avahi disabled**
+  - Found at first boot (2026-12-20): an IPv6 link-local address is still on eth0 (NetworkManager `ipv6.method ignore`), so disable IPv6 with sysctl; sshd has `PermitRootLogin without-password` (root is locked, but set `no`); `wlan0` exists but is rfkill-blocked (turn it off in `config.txt`: `dtoverlay=disable-wifi`, `disable-bt`). All three fixed and checked after reboot
+  - Already Pi OS defaults, now asserted: `noatime` on `/`, zram swap (`rpi-swap`), journald volatile (pinned, capped 48M)
+  - Host firewall: own nftables table, SSH from Home + VLAN 90, `:9100` from Home, HomeLab and VLAN 90. The UDR still blocks `:9100` from other VLANs: add a HomeLab → RPi Cluster :9100 rule in `home-iac-udr` when Prometheus exists
+- [x] `rpi_health`: temperature + throttle logging every 5 min (journald now, Prometheus later). This is the **Pi 4 heatsink tripwire**. Also exported as `rpi_*` node_exporter metrics. Idle 2026-12-21: 43–56 °C, `throttled=0x0` on all four
+- [x] `node_exporter` (Debian package, textfile collector on)
+- [x] Second run reports 0 changed (idempotent): 2026-12-21, all four nodes
 
-**Gate:** all nodes converge; health logging visible in `journalctl`.
+**Gate:** all nodes converge; health logging visible in `journalctl`. ✅ Met 2026-12-21 (`make baseline`)
 
 ---
 

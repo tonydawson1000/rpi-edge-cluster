@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(ansible):** add the host baseline for the edge nodes
 - **docs(docs):** record the first boot of all four edge nodes
 - **feat(cloud-init):** render first-boot files per node from the addressing file
 - **feat(netbox):** add the netbox intent playbook and the vip service names
