@@ -1,0 +1,8 @@
+ansible_user: tdawson
+ansible_ssh_private_key_file: ~/.ssh/id_ed25519_homelab
+ansible_become: true
+
+# Who may reach the hosts at all (host firewall). The UDR zone policy is the outer wall; this is the inner one.
+edge_cidr: 10.25.90.0/24
+admin_cidrs: [10.25.10.0/24]          # Home: the Mac that runs Ansible
+metrics_cidrs: [10.25.95.0/24]        # HomeLab: the future Prometheus

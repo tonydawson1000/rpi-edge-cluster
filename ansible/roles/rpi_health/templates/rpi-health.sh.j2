@@ -1,0 +1,56 @@
+#!/bin/bash
+# Managed by Ansible (rpi_health). The Pi 4 heatsink tripwire (CHECKLIST Step 8).
+# Logs one line to the journal (tag rpi-health; warning if hot, throttled or under-voltage)
+# and writes node_exporter textfile metrics for Prometheus later.
+#   journalctl -t rpi-health            # history
+#   journalctl -t rpi-health -p warning # only the problems
+set -euo pipefail
+
+warn_c={{ rpi_health_warn_temp_c }}
+out_dir={{ rpi_health_textfile_dir }}
+
+v() { vcgencmd "$@" | cut -d= -f2; }
+temp=$(v measure_temp | tr -d "'C")      # 44.5
+throttled=$(v get_throttled)             # 0x50000
+core_v=$(v measure_volts core | tr -d V) # 1.2000
+arm_hz=$(v measure_clock arm)            # 1200000000
+t=$((throttled))
+bit() { echo $(( (t >> $1) & 1 )); }
+
+prio=info
+problems=""
+if awk -v a="$temp" -v b="$warn_c" 'BEGIN { exit !(a >= b) }'; then problems+=" hot"; fi
+[ "$(bit 0)" = 1 ] && problems+=" under-voltage"
+[ "$(bit 2)" = 1 ] && problems+=" throttled"
+[ "$(bit 3)" = 1 ] && problems+=" soft-temp-limit"
+[ -n "$problems" ] && prio=warning
+
+logger -t rpi-health -p "daemon.${prio}" \
+  "temp_c=${temp} throttled=${throttled} core_v=${core_v} arm_mhz=$((arm_hz / 1000000))${problems:+ problems:${problems}}"
+
+if [ -d "$out_dir" ]; then
+  tmp=$(mktemp "${out_dir}/.rpi_health.XXXXXX")
+  cat > "$tmp" <<METRICS
+# HELP rpi_soc_temperature_celsius SoC temperature from vcgencmd.
+# TYPE rpi_soc_temperature_celsius gauge
+rpi_soc_temperature_celsius ${temp}
+# HELP rpi_core_volts Core voltage from vcgencmd.
+# TYPE rpi_core_volts gauge
+rpi_core_volts ${core_v}
+# HELP rpi_arm_clock_hertz Current ARM clock.
+# TYPE rpi_arm_clock_hertz gauge
+rpi_arm_clock_hertz ${arm_hz}
+# HELP rpi_throttled_flag vcgencmd get_throttled bits: now (since the last check) and occurred (since boot).
+# TYPE rpi_throttled_flag gauge
+rpi_throttled_flag{flag="under_voltage",when="now"} $(bit 0)
+rpi_throttled_flag{flag="freq_capped",when="now"} $(bit 1)
+rpi_throttled_flag{flag="throttled",when="now"} $(bit 2)
+rpi_throttled_flag{flag="soft_temp_limit",when="now"} $(bit 3)
+rpi_throttled_flag{flag="under_voltage",when="occurred"} $(bit 16)
+rpi_throttled_flag{flag="freq_capped",when="occurred"} $(bit 17)
+rpi_throttled_flag{flag="throttled",when="occurred"} $(bit 18)
+rpi_throttled_flag{flag="soft_temp_limit",when="occurred"} $(bit 19)
+METRICS
+  chmod 0644 "$tmp"
+  mv "$tmp" "${out_dir}/rpi_health.prom"
+fi

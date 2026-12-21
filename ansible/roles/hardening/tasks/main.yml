@@ -1,0 +1,83 @@
+# ---- Radios off at the firmware level (needs a reboot) ----
+- name: Turn off Wi-Fi and Bluetooth in config.txt
+  ansible.builtin.blockinfile:
+    path: "{{ hardening_config_txt }}"
+    marker: "# {mark} ANSIBLE MANAGED: hardening"
+    block: |
+      [all]
+      dtoverlay=disable-wifi
+      dtoverlay=disable-bt
+  notify: Reboot required
+
+# ---- Unneeded services ----
+- name: Read the installed units
+  ansible.builtin.service_facts:
+
+- name: Stop and mask unneeded services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+    masked: true
+  loop: "{{ hardening_masked_units }}"
+  when: >-
+    item in ansible_facts.services
+    or (item.endswith('.socket') and item | replace('.socket', '.service') in ansible_facts.services)
+
+# ---- Kernel ----
+- name: Kernel and network sysctls (IPv6 off, no redirects, restricted kernel info)
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-edge-hardening.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (hardening). IP forwarding is left alone: k3s turns it on at Step 10.
+      net.ipv6.conf.all.disable_ipv6 = 1
+      net.ipv6.conf.default.disable_ipv6 = 1
+      net.ipv4.conf.all.accept_redirects = 0
+      net.ipv4.conf.default.accept_redirects = 0
+      net.ipv4.conf.all.secure_redirects = 0
+      net.ipv4.conf.default.secure_redirects = 0
+      net.ipv4.conf.all.send_redirects = 0
+      net.ipv4.conf.default.send_redirects = 0
+      net.ipv4.conf.all.accept_source_route = 0
+      net.ipv4.conf.default.accept_source_route = 0
+      net.ipv4.icmp_echo_ignore_broadcasts = 1
+      net.ipv4.tcp_syncookies = 1
+      kernel.kptr_restrict = 2
+      kernel.dmesg_restrict = 1
+  notify: Apply sysctls
+
+# ---- SSH ----
+# sshd keeps the FIRST value it reads, so 10-* wins over cloud-init's 50-cloud-init.conf.
+- name: Harden sshd
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-edge-hardening.conf
+    mode: "0644"
+    validate: sshd -t -f %s            # a bad option never reaches the live config
+  notify: Check and reload sshd
+
+# ---- Host firewall ----
+- name: Write the host firewall
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0755"
+    validate: nft -c -f %s
+  notify: Reload the host firewall
+
+- name: Load the host firewall at boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+    state: started
+
+- name: Apply changes now
+  ansible.builtin.meta: flush_handlers
+
+- name: Prove a NEW SSH connection still gets in through the firewall and sshd
+  ansible.builtin.meta: reset_connection
+
+- name: Reconnect
+  ansible.builtin.wait_for_connection:
+    timeout: 60

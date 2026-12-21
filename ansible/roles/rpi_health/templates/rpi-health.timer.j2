@@ -1,0 +1,11 @@
+# Managed by Ansible (rpi_health)
+[Unit]
+Description=Raspberry Pi health check every {{ rpi_health_interval }}
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec={{ rpi_health_interval }}
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

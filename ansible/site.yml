@@ -1,0 +1,84 @@
+# The one playbook (CHECKLIST Step 8 onwards). Run from the repo root with `make baseline`.
+# One node at a time: each node is changed, rebooted if needed and checked before the next starts.
+- name: Edge host baseline
+  hosts: edge
+  serial: 1
+  vars:
+    edge_reboot_required: false
+
+  pre_tasks:
+    - name: Read the addressing file (the source of intent)
+      ansible.builtin.include_vars:
+        file: ../addressing.yml
+        name: addressing
+      tags: [always]
+
+    - name: Inventory IP matches addressing.yml
+      ansible.builtin.assert:
+        that: ansible_host == addressing.nodes[inventory_hostname].ip
+        fail_msg: "{{ inventory_hostname }}: inventory says {{ ansible_host }}, addressing.yml says {{ addressing.nodes[inventory_hostname].ip }}"
+        quiet: true
+      tags: [always]
+
+  roles:
+    - {role: base, tags: [base]}
+    - {role: hardening, tags: [hardening]}
+    - {role: node_exporter, tags: [node_exporter]}
+    - {role: rpi_health, tags: [rpi_health]}
+
+  post_tasks:
+    - name: Apply pending changes
+      ansible.builtin.meta: flush_handlers
+      tags: [always]
+
+    - name: Does a package need a reboot?
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: edge_pkg_reboot
+      tags: [always]
+
+    - name: Reboot (one node at a time)
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+        msg: "Ansible: edge baseline"
+      when: edge_reboot_required or edge_pkg_reboot.stat.exists
+      tags: [always]
+
+    - name: Verify the baseline
+      tags: [always, verify]
+      when: not ansible_check_mode
+      block:
+        - name: Run the health check once now
+          ansible.builtin.systemd_service:
+            name: rpi-health.service
+            state: started
+          changed_when: false
+
+        - name: Collect the evidence
+          ansible.builtin.shell: |
+            set -o pipefail
+            echo "wlan0=$(ip -br link show wlan0 2>/dev/null | wc -l)"
+            echo "ipv6=$(ip -6 -br addr show | wc -l)"
+            echo "root_login=$(sshd -T | awk '/^permitrootlogin/{print $2}')"
+            echo "firewall=$(nft list table inet edge_host >/dev/null 2>&1 && echo loaded || echo missing)"
+            echo "swap=$(awk 'NR>1{print $1}' /proc/swaps | tr '\n' ' ')"
+            echo "metrics=$(curl -fsS http://127.0.0.1:9100/metrics | grep -c '^rpi_soc_temperature_celsius')"
+            echo "masked=$(systemctl is-enabled avahi-daemon bluetooth wpa_supplicant 2>/dev/null | sort -u | tr '\n' ' ')"
+            echo "health=$(journalctl -t rpi-health -n1 -o cat)"
+          args:
+            executable: /bin/bash
+          register: edge_verify
+          changed_when: false
+
+        - name: Baseline holds
+          ansible.builtin.assert:
+            that:
+              - "'wlan0=0' in edge_verify.stdout"
+              - "'ipv6=0' in edge_verify.stdout"
+              - "'root_login=no' in edge_verify.stdout"
+              - "'firewall=loaded' in edge_verify.stdout"
+              - "'metrics=1' in edge_verify.stdout"
+              - "'masked=masked' in edge_verify.stdout"
+              - "'zram' in edge_verify.stdout"
+            fail_msg: "{{ edge_verify.stdout_lines }}"
+            success_msg: "{{ edge_verify.stdout_lines }}"

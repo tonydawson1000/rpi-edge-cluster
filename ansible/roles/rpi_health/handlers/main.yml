@@ -1,0 +1,6 @@
+- name: Restart the health timer
+  ansible.builtin.systemd_service:
+    name: rpi-health.timer
+    state: restarted
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

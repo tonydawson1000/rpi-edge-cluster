@@ -1,0 +1,3 @@
+rpi_health_interval: 5min
+rpi_health_warn_temp_c: 70             # log at warning above this (Pi 3B+ soft-throttles at 60, all models at 80+)
+rpi_health_textfile_dir: "{{ node_exporter_textfile_dir | default('/var/lib/prometheus/node-exporter') }}"
