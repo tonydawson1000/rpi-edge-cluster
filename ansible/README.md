@@ -67,7 +67,7 @@ the cluster is down.
 | `dns` | Tier 0 | CoreDNS (pinned upstream release, sha256 checked), **authoritative only** for `edge.lab.<domain>` and `90.25.10.in-addr.arpa`; anything else gets `REFUSED` (Pi-hole is the resolver). Zones generated from `addressing.yml`; the SOA serial is a hash of the records |
 | `keepalived` | Tier 0 | VIP `10.25.90.53` (`dns`, `ntp`), unicast VRRP, held by edge-w1 (priority 150) while CoreDNS answers and chrony runs, else edge-w2. Uses the node's own MAC, so the switch port MAC lock still holds |
 
-Node resolvers stay on Pi-hole (a node never depends on its own cluster to resolve).
+Node resolvers stay on Pi-hole (a node never depends on its own cluster to resolve). How it all fits, with diagrams: [`docs/tier0-dns-ntp.md`](../docs/tier0-dns-ntp.md).
 
 ```bash
 ssh edge-w2 dig +short @10.25.90.53 edge-cp1.edge.lab.<domain>   # 10.25.90.11
