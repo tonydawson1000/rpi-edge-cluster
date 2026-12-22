@@ -1,0 +1,12 @@
+# SQLite on edge-cp1's SD card via k3s local-path. Keep heartbeat retention short (Settings → Monitor History)
+# to limit writes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uptime-kuma-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi

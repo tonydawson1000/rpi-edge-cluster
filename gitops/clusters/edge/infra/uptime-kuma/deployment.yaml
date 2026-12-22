@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uptime-kuma
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate                  # one writer on the SQLite file
+  template:
+    spec:
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"   # cp1: the Pi 4 has the memory; the Pi 3s don't
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000             # "node" in the rootless image
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: uptime-kuma
+          # 2.5.13-slim-rootless (no bundled Chromium or MariaDB; SQLite). Tag + digest pinned.
+          image: docker.io/louislam/uptime-kuma:2.5.13-slim-rootless@sha256:fcd08ebd043fbd3ab05a5d58d908d64fe72d05afab67aa0616aa7e623c4bd227
+          ports:
+            - name: http
+              containerPort: 3001
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30      # first start migrates the database: up to 5 min on a Pi
+          livenessProbe:
+            exec:
+              command: [extra/healthcheck]
+            periodSeconds: 60
+            timeoutSeconds: 30
+            failureThreshold: 5
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: uptime-kuma-data

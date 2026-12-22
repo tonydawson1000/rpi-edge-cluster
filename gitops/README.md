@@ -8,7 +8,7 @@ changed by hand is put back.
 clusters/edge/
 ├── kustomization.yaml      # what Flux applies: flux-system, infra, apps, ../../secrets
 ├── flux-system/            # Flux itself (v2.10.2): install.yaml unchanged + sync config
-├── infra/                  # cluster services (Tier 1)
+├── infra/                  # cluster services (Tier 1): monitoring namespace, uptime-kuma
 └── apps/                   # workloads (Tier 2)
 secrets/                    # SOPS-encrypted Secrets (canary first)
 ```
@@ -42,3 +42,15 @@ oc --context kedge -n flux-system get secret sops-canary    # proves decryption 
 
 Upgrade Flux: replace `flux-system/gotk-components.yaml` with the new release's `install.yaml` (check it
 against `flux_<version>_checksums.txt`) and update the sha256 in `flux-system/kustomization.yaml`.
+
+## Uptime Kuma (Tier 1)
+
+`infra/uptime-kuma`: one pod on edge-cp1, SQLite on a 2Gi local-path volume, image pinned by tag + digest.
+Its monitors and the ntfy notification are set in its UI and kept in its database, not in git.
+
+```bash
+oc --context kedge -n monitoring port-forward svc/uptime-kuma 3001:3001   # then http://localhost:3001
+```
+
+First run: choose **SQLite**, create the admin user (save it in Bitwarden), then Settings → Notifications →
+ntfy (server `https://ntfy.sh`, your random topic), and Settings → Monitor History → keep 7 days.

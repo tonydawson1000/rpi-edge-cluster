@@ -1,0 +1,12 @@
+# ClusterIP only: reach the UI with
+#   oc --context kedge -n monitoring port-forward svc/uptime-kuma 3001:3001   → http://localhost:3001
+# (an ingress or LoadBalancer IP comes later, with MetalLB).
+apiVersion: v1
+kind: Service
+metadata:
+  name: uptime-kuma
+spec:
+  ports:
+    - name: http
+      port: 3001
+      targetPort: http
