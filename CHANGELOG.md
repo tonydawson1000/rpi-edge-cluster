@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(gitops):** add uptime kuma on edge-cp1 for tier 1 probes
 - **docs(docs):** tick step 10 after flux applied its first commit
 - **feat(gitops):** add the monitoring namespace as flux's first change
 - **feat(gitops):** bootstrap flux from the public repo with a cluster-only sops key
