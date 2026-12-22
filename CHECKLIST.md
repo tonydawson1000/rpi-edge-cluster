@@ -340,7 +340,8 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 11 — Tier 1 + prove the rebuild (1 evening)
 
-- [ ] Uptime Kuma or blackbox exporter probing lab endpoints; alerts (e.g. ntfy) to your phone
+- [x] Uptime Kuma or blackbox exporter probing lab endpoints; alerts (e.g. ntfy) to your phone
+  - 2026-12-22: Uptime Kuma 2.5.13 on cp1 (#42, #43), ntfy.sh with a random topic (not in git). Monitors: internet, Pi-hole DNS, edge DNS VIP, pve4-6, edge-w1..w3. Forced down/up test reached the locked phone once **Instant delivery** was on in the ntfy app (Android: Google push alone didn't wake the app). OKD API monitors: home-platform backlog
 - [ ] Alert rules: `EdgeUnderVoltage`, `EdgeHot` (> 75 °C for 10 m) → heatsink decision
 - [ ] **Chaos test:** wipe `w3`'s card (Step 1 script) → rebuild from repo → time it. Target **< 30 min, zero hand edits**
 - [ ] Prepare the **hot-spare** card (README §9.2)

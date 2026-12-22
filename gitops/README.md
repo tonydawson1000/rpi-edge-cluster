@@ -54,3 +54,11 @@ oc --context kedge -n monitoring port-forward svc/uptime-kuma 3001:3001   # then
 
 First run: choose **SQLite**, create the admin user (save it in Bitwarden), then Settings → Notifications →
 ntfy (server `https://ntfy.sh`, your random topic), and Settings → Monitor History → keep 7 days.
+
+Phone (ntfy app): subscribe to the topic on `ntfy.sh`, then in the topic's **Subscription settings** turn on
+**Instant delivery**. Without it, Android (Samsung) held the alerts until the app was opened. Also set the app
+to battery **Unrestricted** and add it to **Never auto sleeping apps**. Test with a throwaway Ping monitor on an
+unused IP (Down), then point it at a live node (Up), with the phone locked.
+
+The topic name is a secret (anyone who knows it can read and send): never in git or logs. Uptime Kuma's
+**Test** message puts the topic name in its title, so don't share that message.
