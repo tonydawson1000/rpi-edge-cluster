@@ -31,6 +31,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+              # Ping monitors: the image's /usr/bin/ping carries cap_net_raw=ep, and Linux refuses to exec a file
+              # whose capabilities are outside the container's bounding set ("Operation not permitted").
+              add: [NET_RAW]
           resources:
             requests:
               cpu: 100m

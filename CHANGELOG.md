@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **fix(gitops):** let uptime kuma's ping monitors run
 - **feat(gitops):** add uptime kuma on edge-cp1 for tier 1 probes
 - **docs(docs):** tick step 10 after flux applied its first commit
 - **feat(gitops):** add the monitoring namespace as flux's first change
