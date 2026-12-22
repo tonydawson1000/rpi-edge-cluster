@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **feat(gitops):** add the monitoring namespace as flux's first change
 - **feat(gitops):** bootstrap flux from the public repo with a cluster-only sops key
 - **feat(ansible):** install k3s on the edge with a pinned release and lean kubelet limits
 - **docs(docs):** tick step 9 after the pi-hole forward and failover test

@@ -1,0 +1,7 @@
+# Namespaces for cluster services. monitoring: Tier 1 probes and alerting (CHECKLIST Step 11).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    edge.lab/tier: "1"
