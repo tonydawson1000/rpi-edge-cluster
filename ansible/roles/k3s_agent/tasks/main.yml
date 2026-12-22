@@ -1,0 +1,57 @@
+# The join token is read from the server at run time: it is never stored in git or on the Mac.
+- name: Read the join token from the server
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  delegate_to: "{{ k3s_server_host }}"
+  run_once: true
+  register: k3s_node_token
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Keep the token for this play
+  ansible.builtin.set_fact:
+    k3s_token: "{{ k3s_node_token.content | b64decode | trim if not ansible_check_mode else 'CHECK-MODE' }}"
+  no_log: true
+
+- name: k3s agent config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0600"
+  no_log: true
+  notify: Restart k3s-agent
+
+- name: k3s agent unit
+  ansible.builtin.template:
+    src: k3s-agent.service.j2
+    dest: /etc/systemd/system/k3s-agent.service
+    mode: "0644"
+  notify: Restart k3s-agent
+
+- name: Restart on a new binary
+  ansible.builtin.debug:
+    msg: "k3s binary changed"
+  when: k3s_binary is changed
+  changed_when: true
+  notify: Restart k3s-agent
+
+- name: Start the k3s agent
+  ansible.builtin.systemd_service:
+    name: k3s-agent
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Apply a config change now
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for this node to be Ready
+  ansible.builtin.command: k3s kubectl get node {{ inventory_hostname }} -o 'jsonpath={.status.conditions[?(@.type=="Ready")].status}'
+  delegate_to: "{{ k3s_server_host }}"
+  register: k3s_agent_ready
+  until: k3s_agent_ready.stdout == "True"
+  retries: 36
+  delay: 5
+  changed_when: false
+  when: not ansible_check_mode

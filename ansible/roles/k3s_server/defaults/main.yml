@@ -1,0 +1,5 @@
+# Single control plane (embedded SQLite). Traefik and the built-in LoadBalancer (servicelb) are off:
+# LoadBalancer IPs come from addressing.yml's pool later (MetalLB), and servicelb would grab host ports.
+k3s_disable: [traefik, servicelb]
+k3s_kubeconfig_local: "{{ lookup('env', 'HOME') }}/.kube/kedge.yaml"
+k3s_context: kedge

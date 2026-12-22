@@ -7,7 +7,7 @@ Host configuration, Tier 0 (DNS, NTP) and k3s.
 - `inventory/group_vars/edge.yml`: SSH user and key, and which networks may reach the hosts.
 - `site.yml`: the one playbook. One node at a time (`serial: 1`): change, reboot if needed, verify.
 - `roles/`: `base`, `hardening`, `node_exporter`, `rpi_health` (Step 8); `chrony`, `dns`, `keepalived`
-  (Step 9); `k3s_server`, `k3s_agent` to come.
+  (Step 9); `k3s_prereq`, `k3s_server`, `k3s_agent` (Step 10).
 
 Encrypted variables go under `ansible/secrets/` (SOPS, see `CONTRIBUTING.md`).
 
@@ -21,6 +21,7 @@ make baseline LIMIT=edge-w3           # apply to one node
 make baseline                         # all nodes, one at a time
 make baseline UPGRADE=1               # plus a full apt upgrade (reboots if the kernel changed)
 make baseline TAGS=tier0              # only time + Tier 0 DNS
+make baseline TAGS=hardening,k3s      # only the firewall openings + k3s (no secrets needed)
 ```
 
 The Tier 0 play reads the base domain from `secrets/site.yaml` (SOPS), so run it where your age key is.
@@ -74,4 +75,36 @@ ssh edge-w2 dig +short @10.25.90.53 edge-cp1.edge.lab.<domain>   # 10.25.90.11
 ssh edge-w2 dig +short @10.25.90.53 -x 10.25.90.11              # edge-cp1.edge.lab.<domain>.
 ssh edge-cp1 chronyc -n sources                                  # .21 and .22 listed
 ssh edge-w1 ip -br -4 addr show eth0                             # .53 on the VIP holder
+```
+
+## k3s (Step 10)
+
+| Role | Where | Does |
+|---|---|---|
+| `k3s_prereq` | all nodes | memory cgroup on in `cmdline.txt` (off by default on Pi kernels; reboots once); k3s binary from the upstream release, pinned + sha256 checked, under `/usr/local/lib/k3s/<version>/`; `kubectl`/`crictl` links |
+| `k3s_server` | edge-cp1 | single server, embedded SQLite, secrets encrypted at rest; Traefik and servicelb off; writes `~/.kube/kedge.yaml` on the Mac (context `kedge`, mode 0600, never in git) |
+| `k3s_agent` | workers | joins with the token read from cp1 at run time (not stored in git or on the Mac), one node at a time |
+
+Kubelet keeps memory back for the OS (`k3s_system_reserved`: 256Mi on the Pi 3 workers, 512Mi on cp1) and
+evicts pods below 100Mi free. Config lives in `/etc/rancher/k3s/config.yaml`; units are `k3s` / `k3s-agent`.
+Host firewall openings (`hardening_fw_k3s_rules`): from pods (`10.42.0.0/16`), flannel VXLAN `8472/udp` and
+kubelet `10250` from VLAN 90, and the API `6443` on cp1 from VLAN 90 and Home.
+
+Merge the kubeconfig into your main one once (the first file's current context wins, so yours stays):
+
+```bash
+cp ~/.kube/config ~/.kube/config.bak
+KUBECONFIG=~/.kube/config:~/.kube/kedge.yaml oc config view --flatten > ~/.kube/config.new
+chmod 600 ~/.kube/config.new && mv ~/.kube/config.new ~/.kube/config
+```
+
+A rebuild of cp1 writes a new `kedge.yaml` (new certificates): delete the old `kedge` entries and merge again.
+
+Upgrade: bump `k3s_version` and `k3s_sha256` in `roles/k3s_prereq/defaults/main.yml`, then
+`make baseline TAGS=k3s` (server first, then the agents one at a time).
+
+```bash
+oc --kubeconfig ~/.kube/kedge.yaml get nodes      # or kubectl --context kedge once merged
+ssh edge-cp1 sudo k3s kubectl get pods -A
+ssh edge-w3 sudo journalctl -u k3s-agent -n 20
 ```

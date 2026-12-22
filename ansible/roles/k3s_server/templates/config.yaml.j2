@@ -1,0 +1,20 @@
+# Managed by Ansible (k3s_server)
+node-name: {{ inventory_hostname }}
+node-ip: {{ ansible_host }}
+advertise-address: {{ ansible_host }}
+tls-san:
+  - {{ ansible_host }}
+  - {{ inventory_hostname }}
+write-kubeconfig-mode: "0600"
+cluster-cidr: {{ k3s_pod_cidr }}
+service-cidr: {{ k3s_service_cidr }}
+flannel-backend: vxlan
+secrets-encryption: true
+disable:
+{% for item in k3s_disable %}
+  - {{ item }}
+{% endfor %}
+kubelet-arg:
+{% for arg in k3s_kubelet_args %}
+  - "{{ arg }}"
+{% endfor %}

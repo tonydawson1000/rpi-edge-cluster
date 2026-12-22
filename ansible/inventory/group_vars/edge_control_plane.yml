@@ -1,0 +1,4 @@
+# The k3s server: a Pi 4 with ~3.8 GB, so more is kept back for the OS and the API server's spikes.
+k3s_system_reserved: cpu=500m,memory=512Mi
+k3s_fw_rules_server:
+  - "ip saddr { {{ ([edge_cidr] + admin_cidrs) | join(', ') }} } tcp dport 6443 accept   # Kubernetes API (nodes + the Mac)"
