@@ -1,3 +1,28 @@
+- name: Read the ntfy topic (SOPS) unless given with -e
+  community.sops.load_vars:
+    file: "{{ playbook_dir }}/../secrets/site.yaml"
+  when: ntfy_topic_secret is not defined
+  run_once: true
+  delegate_to: localhost
+  become: false
+  no_log: true
+
+- name: Alert settings directory (root only)
+  ansible.builtin.file:
+    path: "{{ rpi_health_ntfy_env | dirname }}"
+    state: directory
+    mode: "0700"
+
+- name: Alert settings (the ntfy topic URL)
+  ansible.builtin.copy:
+    dest: "{{ rpi_health_ntfy_env }}"
+    mode: "0600"
+    content: |
+      # Managed by Ansible (rpi_health). Secret: anyone with this URL can read and send alerts.
+      NTFY_URL={{ (rpi_health_ntfy_server ~ '/' ~ ntfy_topic_secret) if (ntfy_topic_secret | default('')) else '' }}
+  no_log: true
+  notify: Send a test alert
+
 - name: Install the health check script
   ansible.builtin.template:
     src: rpi-health.sh.j2

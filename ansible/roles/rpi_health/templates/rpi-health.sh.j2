@@ -1,25 +1,54 @@
 #!/bin/bash
-# Managed by Ansible (rpi_health). The Pi 4 heatsink tripwire (CHECKLIST Step 8).
-# Logs one line to the journal (tag rpi-health; warning if hot, throttled or under-voltage)
-# and writes node_exporter textfile metrics for Prometheus later.
+# Managed by Ansible (rpi_health). The Pi heatsink and power tripwire (CHECKLIST Steps 8 and 11).
+# Every run: one line to the journal (tag rpi-health; warning if hot, throttled or under-voltage) and
+# node_exporter textfile metrics. Phone alerts through ntfy when a problem starts and when it clears:
+#   hot            >= {{ rpi_health_alert_temp_c }} C on {{ rpi_health_hot_checks }} checks in a row (EdgeHot)
+#   under-voltage  now, or at any moment since boot (catches dips between checks; once per boot) (EdgeUnderVoltage)
+#   throttled      the firmware is slowing the CPU now (heat or power)
+# If sending fails (internet down) it tries again on the next run.
 #   journalctl -t rpi-health            # history
 #   journalctl -t rpi-health -p warning # only the problems
+#   sudo rpi-health --test-alert        # send a test alert to the phone
+# Testing without real heat: RPI_HEALTH_FAKE_TEMP=80 RPI_HEALTH_FAKE_THROTTLED=0x50005
+# RPI_HEALTH_STATE_DIR=/tmp/x NTFY_URL= rpi-health  (empty NTFY_URL logs "not sent" and changes no real state)
 set -euo pipefail
 
 warn_c={{ rpi_health_warn_temp_c }}
+alert_c={{ rpi_health_alert_temp_c }}
+hot_checks={{ rpi_health_hot_checks }}
 out_dir={{ rpi_health_textfile_dir }}
+state_dir=${RPI_HEALTH_STATE_DIR:-/run/rpi-health}
+ntfy_url=${NTFY_URL:-}
+host=$(hostname)
+
+send() { # send <priority> <tags> <title> <message>; fails if not delivered
+  if [ -z "$ntfy_url" ]; then
+    logger -t rpi-health -p daemon.notice "alert not sent (no ntfy topic): $3 - $4"
+    return 0
+  fi
+  curl -fsS --max-time 15 -o /dev/null \
+    -H "Priority: $1" -H "Tags: $2" -H "Title: $3" -d "$4" "$ntfy_url"
+}
+
+if [ "${1:-}" = "--test-alert" ]; then
+  send 3 white_check_mark "${host}: alerts configured" "Health alerts from ${host} reach this topic."
+  logger -t rpi-health "test alert sent"
+  exit 0
+fi
 
 v() { vcgencmd "$@" | cut -d= -f2; }
-temp=$(v measure_temp | tr -d "'C")      # 44.5
-throttled=$(v get_throttled)             # 0x50000
-core_v=$(v measure_volts core | tr -d V) # 1.2000
-arm_hz=$(v measure_clock arm)            # 1200000000
+temp=${RPI_HEALTH_FAKE_TEMP:-$(v measure_temp | tr -d "'C")}     # 44.5
+throttled=${RPI_HEALTH_FAKE_THROTTLED:-$(v get_throttled)}       # 0x50000
+core_v=$(v measure_volts core | tr -d V)                         # 1.2000
+arm_hz=$(v measure_clock arm)                                    # 1200000000
 t=$((throttled))
 bit() { echo $(( (t >> $1) & 1 )); }
+ge() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a >= b) }'; }
 
+# ---- Journal ----
 prio=info
 problems=""
-if awk -v a="$temp" -v b="$warn_c" 'BEGIN { exit !(a >= b) }'; then problems+=" hot"; fi
+if ge "$temp" "$warn_c"; then problems+=" hot"; fi
 [ "$(bit 0)" = 1 ] && problems+=" under-voltage"
 [ "$(bit 2)" = 1 ] && problems+=" throttled"
 [ "$(bit 3)" = 1 ] && problems+=" soft-temp-limit"
@@ -28,7 +57,8 @@ if awk -v a="$temp" -v b="$warn_c" 'BEGIN { exit !(a >= b) }'; then problems+=" 
 logger -t rpi-health -p "daemon.${prio}" \
   "temp_c=${temp} throttled=${throttled} core_v=${core_v} arm_mhz=$((arm_hz / 1000000))${problems:+ problems:${problems}}"
 
-if [ -d "$out_dir" ]; then
+# ---- Metrics ----
+if [ -d "$out_dir" ] && [ -z "${RPI_HEALTH_FAKE_TEMP:-}${RPI_HEALTH_FAKE_THROTTLED:-}" ]; then
   tmp=$(mktemp "${out_dir}/.rpi_health.XXXXXX")
   cat > "$tmp" <<METRICS
 # HELP rpi_soc_temperature_celsius SoC temperature from vcgencmd.
@@ -53,4 +83,43 @@ rpi_throttled_flag{flag="soft_temp_limit",when="occurred"} $(bit 19)
 METRICS
   chmod 0644 "$tmp"
   mv "$tmp" "${out_dir}/rpi_health.prom"
+fi
+
+# ---- Alerts: one file per active alert in $state_dir; a message only when one starts or clears ----
+mkdir -p "$state_dir"
+hot_count=$(cat "$state_dir/hot.count" 2>/dev/null || echo 0)
+if ge "$temp" "$alert_c"; then hot_count=$((hot_count + 1)); else hot_count=0; fi
+echo "$hot_count" > "$state_dir/hot.count"
+
+hot_now=0;       [ "$hot_count" -ge "$hot_checks" ] && hot_now=1
+throttled_now=0; { [ "$(bit 2)" = 1 ] || [ "$(bit 3)" = 1 ]; } && throttled_now=1
+uv_now=$(bit 0)
+uv_since_boot=$(bit 16)
+
+# alert <name> <active 0|1> <priority> <tags> <problem text> <cleared text>
+alert() {
+  local f="$state_dir/$1.active"
+  if [ "$2" = 1 ] && [ ! -e "$f" ]; then
+    send "$3" "$4" "${host}: $1" "$5" && touch "$f" && logger -t rpi-health -p daemon.warning "alert raised: $1"
+  elif [ "$2" = 0 ] && [ -e "$f" ] && [ -n "$6" ]; then
+    send 3 white_check_mark "${host}: $1 cleared" "$6" && rm -f "$f" && logger -t rpi-health "alert cleared: $1"
+  fi
+  return 0
+}
+
+alert hot "$hot_now" 4 thermometer \
+  "SoC at ${temp} C (>= ${alert_c} C for ${hot_count} checks). Heatsink decision: CHECKLIST Step 11." \
+  "SoC back to ${temp} C."
+alert throttled "$throttled_now" 4 snail \
+  "Firmware is slowing the CPU (throttled=${throttled}). Heat or power." \
+  "No longer throttled (temp ${temp} C)."
+alert under-voltage "$uv_now" 4 zap \
+  "Under-voltage now (throttled=${throttled}). Check the power supply and cable." \
+  "Voltage back to normal."
+# A dip between checks only shows in the since-boot bit: tell once per boot, no "cleared" (the bit stays set).
+# Once the live alert has been sent, the since-boot one is already covered.
+[ -e "$state_dir/under-voltage.active" ] && touch "$state_dir/under-voltage-since-boot.active"
+if [ "$uv_since_boot" = 1 ] && [ "$uv_now" = 0 ] && [ ! -e "$state_dir/under-voltage.active" ]; then
+  alert under-voltage-since-boot 1 4 zap \
+    "Under-voltage happened since boot, between checks (throttled=${throttled}). Check the power supply and cable." ""
 fi
