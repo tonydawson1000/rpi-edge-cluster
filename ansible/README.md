@@ -22,6 +22,7 @@ make baseline                         # all nodes, one at a time
 make baseline UPGRADE=1               # plus a full apt upgrade (reboots if the kernel changed)
 make baseline TAGS=tier0              # only time + Tier 0 DNS
 make baseline TAGS=hardening,k3s      # only the firewall openings + k3s (no secrets needed)
+make baseline TAGS=rpi_health         # health checks + phone alerts (reads the ntfy topic from SOPS)
 ```
 
 The Tier 0 play reads the base domain from `secrets/site.yaml` (SOPS), so run it where your age key is.
@@ -48,6 +49,27 @@ VLAN 90; `:9100` also from HomeLab (`metrics_cidrs`). Later steps add their port
 `hardening_fw_extra_rules`. It never runs `flush ruleset`, so k3s's own tables survive a reload. Don't
 `systemctl stop nftables` (its stop action flushes everything); to open a host for a test,
 `sudo nft delete table inet edge_host` (the next run puts it back).
+
+### Health alerts to the phone (Step 11)
+
+`rpi-health` also sends an ntfy alert when a problem **starts** and when it **clears** (not on every check):
+
+| Alert | When |
+|---|---|
+| `hot` (EdgeHot) | SoC at or above 75 °C on 2 checks in a row (~10 min) |
+| `throttled` | the firmware is slowing the CPU now (heat or power) |
+| `under-voltage` (EdgeUnderVoltage) | under-voltage now |
+| `under-voltage-since-boot` | a dip between checks (the Pi's since-boot flag); once per boot |
+
+If sending fails (no internet) it tries again on the next check. Alert state is in `/run/rpi-health`, so it
+resets at boot. The topic is the edge topic from Uptime Kuma, kept in SOPS (`secrets/site.yaml`, key
+`ntfy_topic_secret`) and written to `/etc/rpi-health/ntfy.env` (root only). Changing it sends one
+"alerts configured" message per node. Runs that include `rpi_health` need your age key.
+
+```bash
+ssh edge-w3 sudo rpi-health --test-alert                 # one test message
+ssh edge-w3 'journalctl -t rpi-health | grep alert'      # alerts raised and cleared
+```
 
 ### Health logs
 

@@ -1,10 +1,16 @@
 # Managed by Ansible (rpi_health)
 [Unit]
-Description=Log Raspberry Pi temperature, throttling and voltage
+Description=Log Raspberry Pi temperature, throttling and voltage; alert on change
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot
+EnvironmentFile=-{{ rpi_health_ntfy_env }}
 ExecStart=/usr/local/sbin/rpi-health
+# Alert state lives in /run: it resets at boot, like the Pi's own "since boot" flags.
+RuntimeDirectory=rpi-health
+RuntimeDirectoryPreserve=yes
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true

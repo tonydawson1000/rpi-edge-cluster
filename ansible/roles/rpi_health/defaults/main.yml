@@ -1,3 +1,11 @@
 rpi_health_interval: 5min
 rpi_health_warn_temp_c: 70             # log at warning above this (Pi 3B+ soft-throttles at 60, all models at 80+)
 rpi_health_textfile_dir: "{{ node_exporter_textfile_dir | default('/var/lib/prometheus/node-exporter') }}"
+
+# Phone alerts through ntfy (CHECKLIST Step 11: EdgeUnderVoltage, EdgeHot). Sent when a problem starts and when
+# it clears, not on every check. The topic is a secret: SOPS secrets/site.yaml key ntfy_topic_secret, written
+# to a root-only file on the node. Empty topic = alerts off (the journal still logs everything).
+rpi_health_alert_temp_c: 75            # EdgeHot: at or above this ...
+rpi_health_hot_checks: 2               # ... on this many checks in a row (2 x 5 min = 10 min)
+rpi_health_ntfy_server: https://ntfy.sh
+rpi_health_ntfy_env: /etc/rpi-health/ntfy.env

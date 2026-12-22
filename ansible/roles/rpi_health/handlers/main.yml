@@ -4,3 +4,8 @@
     state: restarted
     daemon_reload: true
   ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Send a test alert
+  ansible.builtin.command: /usr/local/sbin/rpi-health --test-alert
+  changed_when: true
+  ignore_errors: "{{ ansible_check_mode }}"
