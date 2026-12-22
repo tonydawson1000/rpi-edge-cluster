@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** tick step 9 after the pi-hole forward and failover test
 - **feat(ansible):** add tier 0 dns and ntp on the edge behind the .53 vip
 - **feat(ansible):** add the host baseline for the edge nodes
 - **docs(docs):** record the first boot of all four edge nodes

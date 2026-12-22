@@ -310,12 +310,16 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 - [x] chrony on W1/W2 serving NTP; authoritative DNS for the edge zone (zone file from git); keepalived VIP `.53`
   - CoreDNS 1.15.0 (pinned, sha256), authoritative only (other names REFUSED); zones from `addressing.yml`; all four nodes use chrony (W1/W2 as sources). Unicast VRRP; VIP keeps the node MAC (port 7 lock holds). VPN rules left out until backlog F8 is decided
-- [ ] **PR 5 (N-06):** HomeLab → VIP 53/123; Home → RPi 6443; VPN → RPi 22/6443 (confirm VPN zone first); RPi → HomeLab ICMP/443/8006/6443; RPi → External 80/443/123 explicit
-- [ ] Pi-hole: conditional forwarding for the edge zone + `90.25.10.in-addr.arpa` → VIP
-- [ ] Decide whether Pi-hole **keeps** the 4 node records from Step 7b (break-glass: you can still SSH by name if the edge DNS is down) or drops them so the edge zone is the only source. Default: keep the node records, forward everything else
-- [ ] Failover test: power off W1 → names still resolve via W2
+- [x] **PR 5 (N-06):** HomeLab → VIP 53/123; Home → RPi 6443; VPN → RPi 22/6443 (confirm VPN zone first); RPi → HomeLab ICMP/443/8006/6443; RPi → External 80/443/123 explicit
+  - Applied 2026-12-22 (home-iac-udr #22, #23): 11 rules. The UDR refuses return-traffic policies towards External, so those two rely on connection tracking. VPN rules left out until backlog F8
+- [x] Pi-hole: conditional forwarding for the edge zone + `90.25.10.in-addr.arpa` → VIP
+  - One entry, `true,10.25.90.0/24,10.25.90.53,edge.lab.<domain>`, covers forward and reverse. Checked from the Mac: all 4 nodes, `dns` and `ntp` (CNAME) resolve, and PTRs come back. Querying the VIP directly from Home times out, which is by design (only Pi-hole and HomeLab may reach it)
+- [x] Decide whether Pi-hole **keeps** the 4 node records from Step 7b (break-glass: you can still SSH by name if the edge DNS is down) or drops them so the edge zone is the only source. Default: keep the node records, forward everything else
+  - Step 7b's Pi-hole records were never added, so the edge zone is the only source. Break-glass is SSH by IP (`addressing.yml`). Add the records later if that is not enough
+- [x] Failover test: power off W1 → names still resolve via W2
+  - 2026-12-22: rebooted W1 while querying the VIP once a second. One query missed during the handover; W2 held the VIP for about 45 s, then W1 took it back. Note: only the Tier 0 nodes have `dig`
 
-**Gate:** lab and home can resolve edge names through Pi-hole; VIP fails over.
+**Gate:** lab and home can resolve edge names through Pi-hole; VIP fails over. ✅ Met 2026-12-22.
 
 ---
 
