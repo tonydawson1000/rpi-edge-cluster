@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** tick step 11 phone alerts and note the ntfy phone setup
 - **fix(gitops):** let uptime kuma's ping monitors run
 - **feat(gitops):** add uptime kuma on edge-cp1 for tier 1 probes
 - **docs(docs):** tick step 10 after flux applied its first commit
