@@ -1,6 +1,44 @@
 # gitops
 
-Flux manifests for the edge cluster: `clusters/edge/infra` and `clusters/edge/apps`.
+Flux manifests for the edge cluster. Flux pulls this public repository over anonymous HTTPS (no deploy key,
+no token) and applies `clusters/edge` every 10 minutes. Change the cluster by committing here; anything
+changed by hand is put back.
 
-Flux pulls this public repository over anonymous HTTPS (no deploy key, no token). Encrypted Kubernetes secrets go
-under `gitops/secrets/` (SOPS + age, see `CONTRIBUTING.md`). Wired up at CHECKLIST Step 10.
+```text
+clusters/edge/
+├── kustomization.yaml      # what Flux applies: flux-system, infra, apps, ../../secrets
+├── flux-system/            # Flux itself (v2.10.2): install.yaml unchanged + sync config
+├── infra/                  # cluster services (Tier 1)
+└── apps/                   # workloads (Tier 2)
+secrets/                    # SOPS-encrypted Secrets (canary first)
+```
+
+Flux runs 4 controllers (source, kustomize, helm, notification), all on edge-cp1. The image automation
+controllers and source-watcher are patched out in `flux-system/kustomization.yaml`.
+
+## Secrets
+
+Files under `gitops/secrets/` are encrypted to two age keys (`.sops.yaml`): yours, so you can edit them, and
+a cluster-only key, so Flux can decrypt them. The cluster key's private half lives only in the cluster
+(the `flux-system/sops-age` Secret) and in Bitwarden. Add a Secret: write it under `gitops/secrets/`,
+`sops -e -i` it, add it to `gitops/secrets/kustomization.yaml`.
+
+## Bootstrap (once per cluster build)
+
+```bash
+# 1. The cluster key, from Bitwarden into the file, then into the cluster (never into git)
+oc --context kedge create namespace flux-system
+oc --context kedge -n flux-system create secret generic sops-age \
+  --from-file=age.agekey=$HOME/.config/sops/age/kedge-cluster.agekey
+
+# 2. Flux itself (the second run catches resources whose CRDs weren't ready yet)
+oc --context kedge apply --server-side -k gitops/clusters/edge/flux-system
+oc --context kedge apply --server-side -k gitops/clusters/edge/flux-system
+
+# 3. From here Flux manages itself and everything else from main
+oc --context kedge -n flux-system get gitrepositories,kustomizations
+oc --context kedge -n flux-system get secret sops-canary    # proves decryption works
+```
+
+Upgrade Flux: replace `flux-system/gotk-components.yaml` with the new release's `install.yaml` (check it
+against `flux_<version>_checksums.txt`) and update the sha256 in `flux-system/kustomization.yaml`.

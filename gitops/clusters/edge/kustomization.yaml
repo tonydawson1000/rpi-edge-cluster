@@ -1,0 +1,8 @@
+# What Flux applies to the edge cluster (path ./gitops/clusters/edge).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - flux-system
+  - infra
+  - apps
+  - ../../secrets
