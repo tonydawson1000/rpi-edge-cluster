@@ -1,0 +1,32 @@
+# Flux pulls this public repo over anonymous HTTPS: no deploy key, no token (CHECKLIST Step 10).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: https://github.com/tonydawson1000/rpi-edge-cluster
+  ref:
+    branch: main
+  ignore: |
+    # only the gitops tree is fetched into the cluster
+    /*
+    !/gitops/
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./gitops/clusters/edge
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age   # the cluster-only age key, created by hand once (gitops/README.md); never in git

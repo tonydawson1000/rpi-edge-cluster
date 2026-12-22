@@ -1,0 +1,4 @@
+# Cluster services (Tier 1) for the edge cluster. Add each new folder here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: []
