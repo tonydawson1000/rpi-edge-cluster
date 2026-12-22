@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **fix(ansible):** let rpi-health test alerts read the ntfy topic
 - **feat(ansible):** send pi under-voltage, heat and throttle alerts to ntfy
 - **docs(docs):** tick step 11 phone alerts and note the ntfy phone setup
 - **fix(gitops):** let uptime kuma's ping monitors run
