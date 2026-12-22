@@ -1,0 +1,7 @@
+# Host firewall openings for the Tier 0 nodes (added to the hardening role's edge_host table).
+keepalived_peers: "{{ groups['edge_tier0'] | difference([inventory_hostname]) | map('extract', hostvars, 'ansible_host') | list }}"
+hardening_fw_extra_rules:
+  - "ip saddr { {{ tier0_client_cidrs | join(', ') }} } meta l4proto { tcp, udp } th dport 53 accept   # DNS"
+  - "ip saddr { {{ tier0_client_cidrs | join(', ') }} } udp dport 123 accept   # NTP"
+  - "ip saddr { {{ keepalived_peers | join(', ') }} } ip protocol vrrp accept   # keepalived (unicast)"
+  - "ip saddr { {{ (admin_cidrs + metrics_cidrs + [edge_cidr]) | join(', ') }} } tcp dport 9153 accept   # CoreDNS metrics"

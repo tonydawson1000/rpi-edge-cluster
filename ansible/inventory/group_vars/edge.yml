@@ -5,4 +5,10 @@ ansible_become: true
 # Who may reach the hosts at all (host firewall). The UDR zone policy is the outer wall; this is the inner one.
 edge_cidr: 10.25.90.0/24
 admin_cidrs: [10.25.10.0/24]          # Home: the Mac that runs Ansible
-metrics_cidrs: [10.25.95.0/24]        # HomeLab: the future Prometheus
+homelab_cidrs: [10.25.95.0/24]        # HomeLab: Proxmox, OKD, the future Prometheus
+metrics_cidrs: "{{ homelab_cidrs }}"
+pihole_ip: 10.25.1.2
+
+# Tier 0 clients (Step 9): Pi-hole forwards the edge zone to the VIP; the lab and Home may ask directly.
+tier0_client_cidrs: "{{ [edge_cidr] + admin_cidrs + homelab_cidrs + [pihole_ip ~ '/32'] }}"
+tier0_servers: "{{ groups['edge_tier0'] | map('extract', hostvars, 'ansible_host') | list }}"

@@ -1,0 +1,8 @@
+# CoreDNS: authoritative only, for the edge zone and its reverse zone. Anything else gets REFUSED
+# (it's not a resolver: Pi-hole is). No Debian package, so the upstream release is pinned + checksummed.
+coredns_version: 1.15.0
+coredns_sha256: 73a5bf107c9791d57741ccd59ad138ab00bcd5bb3f62e2e28c999f5c047334a4   # linux_arm64.tgz
+coredns_url: "https://github.com/coredns/coredns/releases/download/v{{ coredns_version }}/coredns_{{ coredns_version }}_linux_arm64.tgz"
+coredns_health: 127.0.0.1:8080         # keepalived's check
+coredns_metrics: ":9153"
+dns_ttl: 300

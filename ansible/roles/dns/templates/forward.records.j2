@@ -1,0 +1,10 @@
+@ IN NS {{ addressing.vips['edge-dns'].names[0] }}.{{ dns_zone }}.
+{% for name, node in addressing.nodes.items() %}
+{{ name }} IN A {{ node.ip }}
+{% endfor %}
+{% for vip_name, vip in addressing.vips.items() if vip.status != 'reserved' %}
+{{ vip.names[0] }} IN A {{ vip.ip }}
+{% for alias in vip.names[1:] %}
+{{ alias }} IN CNAME {{ vip.names[0] }}
+{% endfor %}
+{% endfor %}

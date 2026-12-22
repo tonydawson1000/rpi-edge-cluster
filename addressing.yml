@@ -24,7 +24,7 @@ nodes:
 # nodes without reconfiguring anything. The first name is the A/PTR record; the rest are CNAMEs to it.
 vips:
   k3s-api: {ip: 10.25.90.10, names: [api], status: reserved, note: "only if the control plane goes HA (kube-vip)"}
-  edge-dns: {ip: 10.25.90.53, names: [dns, ntp], status: planned, note: "DNS + NTP VIP, keepalived on edge-w1/edge-w2"}
+  edge-dns: {ip: 10.25.90.53, names: [dns, ntp], status: active, note: "DNS + NTP VIP, keepalived on edge-w1/edge-w2"}
 # Later: *.apps.<dns_zone> -> the ingress address from the LoadBalancer pool.
 
 loadbalancer_pool:           # k3s LoadBalancer services (MetalLB/klipper)

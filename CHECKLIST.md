@@ -308,7 +308,8 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 9 — Tier 0: DNS + NTP on the edge (1–2 evenings)
 
-- [ ] chrony on W1/W2 serving NTP; authoritative DNS for the edge zone (zone file from git); keepalived VIP `.53`
+- [x] chrony on W1/W2 serving NTP; authoritative DNS for the edge zone (zone file from git); keepalived VIP `.53`
+  - CoreDNS 1.15.0 (pinned, sha256), authoritative only (other names REFUSED); zones from `addressing.yml`; all four nodes use chrony (W1/W2 as sources). Unicast VRRP; VIP keeps the node MAC (port 7 lock holds). VPN rules left out until backlog F8 is decided
 - [ ] **PR 5 (N-06):** HomeLab → VIP 53/123; Home → RPi 6443; VPN → RPi 22/6443 (confirm VPN zone first); RPi → HomeLab ICMP/443/8006/6443; RPi → External 80/443/123 explicit
 - [ ] Pi-hole: conditional forwarding for the edge zone + `90.25.10.in-addr.arpa` → VIP
 - [ ] Decide whether Pi-hole **keeps** the 4 node records from Step 7b (break-glass: you can still SSH by name if the edge DNS is down) or drops them so the edge zone is the only source. Default: keep the node records, forward everything else

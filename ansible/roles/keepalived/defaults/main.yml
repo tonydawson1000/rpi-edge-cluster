@@ -1,0 +1,5 @@
+keepalived_vip: "{{ addressing.vips['edge-dns'].ip }}"
+keepalived_prefix: "{{ addressing.cidr | split('/') | last }}"
+keepalived_router_id: 53
+keepalived_interface: eth0
+# The VIP moves with the node's own MAC (no VMAC), so the switch port's MAC lock (Step 7) still holds.

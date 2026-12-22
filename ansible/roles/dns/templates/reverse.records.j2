@@ -1,0 +1,7 @@
+@ IN NS {{ addressing.vips['edge-dns'].names[0] }}.{{ dns_zone }}.
+{% for name, node in addressing.nodes.items() %}
+{{ node.ip.split('.')[3] }} IN PTR {{ name }}.{{ dns_zone }}.
+{% endfor %}
+{% for vip_name, vip in addressing.vips.items() if vip.status != 'reserved' %}
+{{ vip.ip.split('.')[3] }} IN PTR {{ vip.names[0] }}.{{ dns_zone }}.
+{% endfor %}

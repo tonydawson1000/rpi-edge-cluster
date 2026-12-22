@@ -1,0 +1,19 @@
+- name: Install chrony (replaces systemd-timesyncd)
+  ansible.builtin.apt:
+    name: chrony
+    install_recommends: false
+
+- name: chrony config
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    mode: "0644"
+    validate: chronyd -p -f %s         # parse check: a bad file never goes live
+  notify: Restart chrony
+
+- name: chrony runs and starts at boot
+  ansible.builtin.systemd_service:
+    name: chrony
+    enabled: true
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"   # in a dry run the package isn't installed yet

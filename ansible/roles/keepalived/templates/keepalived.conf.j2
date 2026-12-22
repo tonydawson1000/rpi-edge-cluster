@@ -1,0 +1,37 @@
+# Managed by Ansible (keepalived). DNS + NTP VIP for the edge (Step 9).
+global_defs {
+    router_id {{ inventory_hostname }}
+    enable_script_security
+    script_user root
+}
+
+vrrp_script chk_tier0 {
+    script "/usr/local/sbin/tier0-check"
+    interval 3
+    fall 2
+    rise 2
+}
+
+vrrp_instance EDGE_DNS {
+    state BACKUP
+    interface {{ keepalived_interface }}
+    virtual_router_id {{ keepalived_router_id }}
+    priority {{ keepalived_priority }}
+    advert_int 1
+
+    # Unicast to the peer: no multicast on the VLAN, and the host firewall only lets the peer in.
+    unicast_src_ip {{ ansible_host }}
+    unicast_peer {
+{% for ip in keepalived_peers %}
+        {{ ip }}
+{% endfor %}
+    }
+
+    virtual_ipaddress {
+        {{ keepalived_vip }}/{{ keepalived_prefix }} dev {{ keepalived_interface }} label {{ keepalived_interface }}:dns
+    }
+
+    track_script {
+        chk_tier0
+    }
+}
