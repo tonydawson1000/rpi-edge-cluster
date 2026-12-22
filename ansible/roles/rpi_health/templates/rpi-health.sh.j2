@@ -18,6 +18,12 @@ alert_c={{ rpi_health_alert_temp_c }}
 hot_checks={{ rpi_health_hot_checks }}
 out_dir={{ rpi_health_textfile_dir }}
 state_dir=${RPI_HEALTH_STATE_DIR:-/run/rpi-health}
+# The service gets NTFY_URL from its EnvironmentFile; a direct run (sudo rpi-health --test-alert) reads the
+# file itself. NTFY_URL set but empty (tests) means: don't send.
+if [ -z "${NTFY_URL+set}" ] && [ -r {{ rpi_health_ntfy_env }} ]; then
+  # shellcheck disable=SC1091
+  . {{ rpi_health_ntfy_env }}
+fi
 ntfy_url=${NTFY_URL:-}
 host=$(hostname)
 
