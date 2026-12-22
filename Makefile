@@ -29,5 +29,5 @@ cloud-init: ## Render first-boot files into build/cloud-init/<node>/ (NODE=edge-
 	@NODE=$(NODE) ansible-playbook -i localhost, -c local cloud-init/render.yml
 
 ## ---- Hosts ----------------------------------------------------------------
-baseline: ## Apply site.yml: baseline, time, Tier 0 DNS (LIMIT=edge-w3, TAGS=tier0, CHECK=1 dry run, UPGRADE=1 apt upgrade)
+baseline: ## Apply site.yml: baseline, time, Tier 0 DNS, k3s (LIMIT=edge-w3, TAGS=tier0|hardening,k3s, CHECK=1 dry run, UPGRADE=1 apt upgrade)
 	@cd ansible && ansible-playbook site.yml $(if $(LIMIT),--limit $(LIMIT)) $(if $(TAGS),--tags $(TAGS)) $(if $(CHECK),--check --diff) $(if $(UPGRADE),-e base_upgrade=true)

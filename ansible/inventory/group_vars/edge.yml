@@ -12,3 +12,22 @@ pihole_ip: 10.25.1.2
 # Tier 0 clients (Step 9): Pi-hole forwards the edge zone to the VIP; the lab and Home may ask directly.
 tier0_client_cidrs: "{{ [edge_cidr] + admin_cidrs + homelab_cidrs + [pihole_ip ~ '/32'] }}"
 tier0_servers: "{{ groups['edge_tier0'] | map('extract', hostvars, 'ansible_host') | list }}"
+
+# k3s (Step 10): one server (edge_control_plane), the rest agents. Defaults are k3s's own ranges.
+k3s_server_host: "{{ groups['edge_control_plane'] | first }}"
+k3s_server_ip: "{{ hostvars[k3s_server_host].ansible_host }}"
+k3s_pod_cidr: 10.42.0.0/16
+k3s_service_cidr: 10.43.0.0/16
+# Memory kept back for the OS, so the kubelet evicts pods before the node runs out. The workers are Pi 3s
+# (~900 MB): ~250 MB reserved + the 100 MB eviction line leaves ~550 MB for pods. cp1 overrides this.
+k3s_system_reserved: cpu=250m,memory=256Mi
+k3s_kubelet_args:
+  - "system-reserved={{ k3s_system_reserved }}"
+  - "eviction-hard=memory.available<100Mi,nodefs.available<10%"
+# Host firewall openings for k3s on every node (the hardening role adds them to the edge_host table).
+k3s_fw_rules_server: []
+hardening_fw_k3s_rules: "{{ k3s_fw_rules + k3s_fw_rules_server }}"
+k3s_fw_rules:
+  - "ip saddr {{ k3s_pod_cidr }} accept   # pods to this host (API, kubelet, DNS)"
+  - "ip saddr {{ edge_cidr }} udp dport 8472 accept   # flannel VXLAN between nodes"
+  - "ip saddr {{ edge_cidr }} tcp dport 10250 accept   # kubelet: logs, exec, metrics-server"

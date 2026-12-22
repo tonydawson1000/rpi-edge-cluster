@@ -1,0 +1,6 @@
+# k3s, shared by the server and the agents. Upstream release, pinned + checksummed (no curl | sh).
+# To upgrade: bump both lines (sha256sum-arm64.txt on the release page), then `make baseline TAGS=k3s`.
+k3s_version: v1.37.4+k3s1
+k3s_sha256: 01b36617b995c4f796072a711c52eb82631cb7340e0de07884b80ff6125118f0   # k3s-arm64
+k3s_url: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/k3s-arm64"
+k3s_cmdline: /boot/firmware/cmdline.txt

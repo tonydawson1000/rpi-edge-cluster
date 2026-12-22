@@ -15,3 +15,4 @@ hardening_ssh_allow_users: ["{{ ansible_user }}"]
 hardening_fw_ssh_sources: "{{ admin_cidrs + [edge_cidr] }}"
 hardening_fw_metrics_sources: "{{ admin_cidrs + metrics_cidrs + [edge_cidr] }}"
 hardening_fw_extra_rules: []           # list of nft rule strings, e.g. "ip saddr 10.25.90.0/24 tcp dport 6443 accept"
+hardening_fw_k3s_rules: []             # k3s openings (group_vars/edge.yml), kept apart so Tier 0's list doesn't replace them

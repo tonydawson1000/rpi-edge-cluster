@@ -29,7 +29,7 @@ table inet edge_host {
 
     tcp dport 22 ip saddr @ssh_sources accept
     tcp dport 9100 ip saddr @metrics_sources accept   # node_exporter
-{% for rule in hardening_fw_extra_rules %}
+{% for rule in hardening_fw_extra_rules + hardening_fw_k3s_rules %}
     {{ rule }}
 {% endfor %}
 

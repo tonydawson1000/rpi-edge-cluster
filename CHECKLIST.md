@@ -325,8 +325,10 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 
 ## Step 10 — k3s + Flux (1–2 evenings)
 
-- [ ] `k3s_server` on cp1 (`--disable traefik`, system-reserved), `k3s_agent` on W1–W3
+- [x] `k3s_server` on cp1 (`--disable traefik`, system-reserved), `k3s_agent` on W1–W3
+  - 2026-12-22: k3s v1.37.4+k3s1 (pinned, sha256). The memory cgroup had to be turned on in `cmdline.txt` (Pi kernels ship with it off). servicelb off too (MetalLB later). Join token read from cp1 at run time, not stored. 4 Ready; a pod on W3 reaches cluster DNS, the API and GitHub; second run `changed=0`; Tier 0 unaffected; Pi 3 workers ~640 MB free
 - [ ] Kubeconfig merged as context `kedge`; `kubectl --context kedge get nodes` → 4 Ready
+  - The playbook writes `~/.kube/kedge.yaml` (context `kedge`); you merge it into `~/.kube/config` (`ansible/README.md`)
 - [ ] Flux over **anonymous HTTPS** (public repo: no deploy key, no token): `flux install`, then a `GitRepository` → `https://github.com/tonydawson1000/rpi-edge-cluster` (branch `main`, no `secretRef`) and a `Kustomization` → `./gitops/clusters/edge` with SOPS decryption; age private key given to Flux as the `sops-age` Secret. ⚠️ The key is a post-quantum `age1pq1…` key: check that Flux's kustomize-controller can decrypt it (the `sops-canary` Secret appears in `flux-system`). If it can't, add a second, classic X25519 `age1…` recipient for the cluster to `.sops.yaml` and `sops updatekeys` the files
 - [ ] Commit a test change → Flux applies it; hand-edit the cluster → Flux reverts it
 

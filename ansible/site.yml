@@ -1,4 +1,4 @@
-# The one playbook (CHECKLIST Step 8 onwards): host baseline + time on every node, then Tier 0 DNS. Run from the repo root with `make baseline`.
+# The one playbook (CHECKLIST Step 8 onwards): host baseline + time on every node, then Tier 0 DNS, then k3s. Run from the repo root with `make baseline`.
 # One node at a time: each node is changed, rebooted if needed and checked before the next starts.
 - name: Edge host baseline
   hosts: edge
@@ -111,4 +111,43 @@
       retries: 10                       # keepalived takes a few seconds to claim the VIP
       delay: 2
       when: not ansible_check_mode
-      tags: [always]
+      tags: [dns, keepalived]   # not always: it needs the domain, which other tags don't load
+
+# k3s (Step 10): the server first, then the agents one at a time. Needs no secrets: the join token is read
+# from the server at run time. Run with `make baseline TAGS=hardening,k3s` (the firewall openings + k3s).
+- name: k3s server
+  hosts: edge_control_plane
+  tags: [k3s]
+  roles:
+    - {role: k3s_server}
+
+- name: k3s agents
+  hosts: edge_workers
+  serial: 1
+  tags: [k3s]
+  roles:
+    - {role: k3s_agent}
+
+- name: k3s cluster check
+  hosts: edge_control_plane
+  tags: [k3s]
+  tasks:
+    - name: All nodes Ready, system pods running
+      ansible.builtin.shell: |
+        set -o pipefail
+        echo "ready=$(k3s kubectl get nodes --no-headers | awk '$2=="Ready"' | wc -l)/{{ groups['edge'] | length }}"
+        echo "not_running=$(k3s kubectl get pods -n kube-system --no-headers | grep -Ev 'Running|Completed' | wc -l)"
+        k3s kubectl get nodes -o wide --no-headers | awk '{print $1, $2, $5, $6}'
+      args:
+        executable: /bin/bash
+      register: k3s_check
+      changed_when: false
+      until: "'ready=' ~ groups['edge'] | length ~ '/' in k3s_check.stdout and 'not_running=0' in k3s_check.stdout"
+      retries: 24
+      delay: 5
+      when: not ansible_check_mode
+
+    - name: Cluster state
+      ansible.builtin.debug:
+        var: k3s_check.stdout_lines
+      when: not ansible_check_mode

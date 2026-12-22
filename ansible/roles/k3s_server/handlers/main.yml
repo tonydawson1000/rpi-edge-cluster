@@ -1,0 +1,6 @@
+- name: Restart k3s
+  ansible.builtin.systemd_service:
+    name: k3s
+    state: restarted
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"   # no unit yet in a first dry run
