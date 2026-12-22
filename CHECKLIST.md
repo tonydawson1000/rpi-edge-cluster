@@ -331,10 +331,10 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
   - The playbook writes `~/.kube/kedge.yaml` (context `kedge`); you merge it into `~/.kube/config` (`ansible/README.md`)
 - [x] Flux over **anonymous HTTPS** (public repo: no deploy key, no token): `flux install`, then a `GitRepository` → `https://github.com/tonydawson1000/rpi-edge-cluster` (branch `main`, no `secretRef`) and a `Kustomization` → `./gitops/clusters/edge` with SOPS decryption; age private key given to Flux as the `sops-age` Secret. ⚠️ The key is a post-quantum `age1pq1…` key: check that Flux's kustomize-controller can decrypt it (the `sops-canary` Secret appears in `flux-system`). If it can't, add a second, classic X25519 `age1…` recipient for the cluster to `.sops.yaml` and `sops updatekeys` the files
   - 2026-12-22: Flux v2.10.2 from the release install.yaml (unchanged, sha256 checked), 4 controllers on cp1. A **cluster-only** age key (also post-quantum: age 1.4's default) is the `sops-age` Secret; `gitops/secrets/` is encrypted to it and to the personal key. kustomize-controller (SOPS 3.13.3) decrypted the pq canary, so no classic key needed. Bootstrap: `gitops/README.md`
-- [ ] Commit a test change → Flux applies it; hand-edit the cluster → Flux reverts it
-  - Hand edits reverted 2026-12-22: deleted `sops-canary` → back in 2 s; changed the GitRepository interval → back in 3 s (after a reconcile request). Test change: this PR adds the `monitoring` namespace
+- [x] Commit a test change → Flux applies it; hand-edit the cluster → Flux reverts it
+  - Hand edits reverted 2026-12-22: deleted `sops-canary` → back in 2 s; changed the GitRepository interval → back in 3 s (after a reconcile request). Test change: #40 added the `monitoring` namespace; Flux created it 4½ min after the merge, with no apply from anyone
 
-**Gate:** cluster healthy; Git is the only way changes get in.
+**Gate:** cluster healthy; Git is the only way changes get in. ✅ Met 2026-12-22.
 
 ---
 
