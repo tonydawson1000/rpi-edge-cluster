@@ -5,6 +5,7 @@ by [git-cliff](https://git-cliff.org). **Do not edit by hand.** Run `make change
 
 ## 2026-12
 
+- **docs(docs):** add the chaos test runbook for rebuilding edge-w3
 - **docs(docs):** tick step 11 pi health alerts
 - **fix(ansible):** let rpi-health test alerts read the ntfy topic
 - **feat(ansible):** send pi under-voltage, heat and throttle alerts to ntfy
