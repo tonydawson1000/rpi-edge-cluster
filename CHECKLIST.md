@@ -345,6 +345,7 @@ Target: the work laptop reaches the internet and nothing else, and nothing at ho
 - [x] Alert rules: `EdgeUnderVoltage`, `EdgeHot` (> 75 °C for 10 m) → heatsink decision
   - `rpi-health` sends them to ntfy (start + clear, retried if offline; under-voltage between checks once per boot). Logic tested with fake readings on W3. 2026-12-22 (#45, #46): topic in SOPS, all four nodes' test alerts reached the phone. Heatsink decision: none needed yet (idle 45–55 °C, no throttling); revisit if `hot` fires
 - [ ] **Chaos test:** wipe `w3`'s card (Step 1 script) → rebuild from repo → time it. Target **< 30 min, zero hand edits**
+  - Runbook: [`docs/runbooks/chaos-test-edge-w3.md`](docs/runbooks/chaos-test-edge-w3.md) (timing points T0–T4, the k3s node-password gotcha, troubleshooting)
 - [ ] Prepare the **hot-spare** card (README §9.2)
 - [ ] README → v1.0; NetBox status reviewed
 
